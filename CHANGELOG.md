@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.3 — 2026-12-01
+
+- Remove the repeated environment setup button from diagram toolbars; source navigation, viewer and SVG copy actions remain available.
+- Keep environment checks and installation guidance in plugin settings, and cover that entry in the isolated customer flow.
+
+Type checking, packaging, 71 ordinary tests and 32 isolated customer desktop checks pass on macOS ARM64. The tested platform scope remains unchanged.
+
 ## 0.4.2 — 2026-12-01
 
 - Make all existing settings available through native Obsidian settings search while retaining validation, save feedback and shortcut conflict protection.

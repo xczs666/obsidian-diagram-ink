@@ -56,7 +56,7 @@ export default class DiagramInk extends Plugin {
     this.viewer = new DiagramViewer(this.app, () => this.settings, stylesheet, this.editing);
     this.clickTiming = new ClickTiming(() => this.settings.diagramClickDelayMs);
     await this.clickTiming.refresh();
-    this.diagrams = new DiagramService(this.engines, stylesheet, () => this.settings, source => this.absolute(source), (source, line) => { void this.navigation.source(source, line); }, this.viewer, this.clickTiming, this.editing, () => { void this.diagnose(); });
+    this.diagrams = new DiagramService(this.engines, stylesheet, () => this.settings, source => this.absolute(source), (source, line) => { void this.navigation.source(source, line); }, this.viewer, this.clickTiming, this.editing);
     this.capabilities = new CapabilityService({
       plantuml: async signal => {
         const { native } = await this.runtime.paths(signal);

@@ -1,6 +1,6 @@
 # Customer release implementation status
 
-The independent source repository uses plugin identity `diagram-ink`, matching the installed directory and Diagram Ink product name. Earlier trial packages used `crossnote-preview`; upgrade instructions in the README preserve settings, drafts and custom command bindings. Version 0.4.2 retains the desktop feature set and macOS ARM64 qualification scope, with searchable settings, host-transport resource export and validated PDF/Mermaid interfaces. Plugin styles load from the packaged stylesheet, note-authored CSS is preserved in standalone exports, and the README provides complete English and Simplified Chinese setup and usage instructions. GitHub Releases and the community listing are authoritative for download and publication status.
+The independent source repository uses plugin identity `diagram-ink`, matching the installed directory and Diagram Ink product name. Earlier trial packages used `crossnote-preview`; upgrade instructions in the README preserve settings, drafts and custom command bindings. Version 0.4.3 retains the desktop feature set and macOS ARM64 qualification scope, with searchable settings, host-transport resource export and validated PDF/Mermaid interfaces. Environment setup remains in plugin settings; diagram toolbars expose source navigation, viewer and SVG copy actions. Plugin styles load from the packaged stylesheet, note-authored CSS is preserved in standalone exports, and the README provides complete English and Simplified Chinese setup and usage instructions. GitHub Releases and the community listing are authoritative for download and publication status.
 
 ## Implemented work
 
@@ -15,6 +15,8 @@ The independent source repository uses plugin identity `diagram-ink`, matching t
 - Local release inspection for permitted files, secret/home-path/private-network patterns, public npm registry URLs, version consistency and reachable Git objects. Additional private-content patterns can be supplied locally; matched values are never printed. Package registry checks apply to current files and reachable history.
 
 ## Validation and outstanding gates
+
+The 0.4.3 toolbar change passes type checking, packaging, 71 ordinary tests and 32 isolated customer desktop checks on macOS ARM64, including environment setup through plugin settings, viewer interaction, inline editing and static export. This focused regression does not replace the broader 0.4.2 results below or expand platform qualification.
 
 The 0.4.2 fixes pass 71 ordinary tests, 69 native PlantUML tests, four real-browser PDF cases, 34 customer checks, 634 Mermaid checks and 310 native desktop checks on the existing macOS ARM64 target. See [VALIDATION_0.4.2.md](VALIDATION_0.4.2.md) for the exact scope and remaining warnings. This does not change the outstanding device qualification below.
 

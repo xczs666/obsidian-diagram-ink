@@ -31,7 +31,7 @@ export class DiagramService {
   private good = new Map<string, RenderBaseline>();
   private owners = new WeakMap<HTMLElement, number>();
   private counter = 0;
-  constructor(readonly runtime: DiagramRegistry, readonly stylesheet: string, readonly settings: () => Settings, readonly absolute: (source: string) => string, readonly navigate: (source: string, line?: number) => void, readonly viewer: DiagramViewer, readonly timing: ClickTiming, readonly editing?: TextEditing, readonly setup?: () => void) {}
+  constructor(readonly runtime: DiagramRegistry, readonly stylesheet: string, readonly settings: () => Settings, readonly absolute: (source: string) => string, readonly navigate: (source: string, line?: number) => void, readonly viewer: DiagramViewer, readonly timing: ClickTiming, readonly editing?: TextEditing) {}
   key(el: HTMLElement, source: string, line?: number, language = 'plantuml'): string {
     const root = el.closest<HTMLElement>('.crossnote-export-host,.workspace-leaf-content') ?? el.parentElement ?? el;
     let id = this.owners.get(root); if (!id) { id = ++this.counter; this.owners.set(root, id); }
@@ -85,7 +85,6 @@ export class DiagramBlock extends MarkdownRenderChild {
     this.expand.onclick = event => { event.stopPropagation(); open(); };
     this.copy = tools.createEl('button', { text: '复制 SVG', attr: { type: 'button' } });
     this.copy.disabled = true;
-    tools.createEl('button', { text: '环境设置', attr: { type: 'button' } }).onclick = () => this.service.setup?.();
     this.copy.onclick = async () => { if (this.svg) { try { await navigator.clipboard.writeText(shareSvg(this.svg)); new Notice('已复制 SVG'); } catch (e) { new Notice(errorMessage(e)); } } };
     this.canvas = el.createDiv('crossnote-canvas');
     const shadow = this.canvas.attachShadow({ mode: 'open' });

@@ -1,7 +1,7 @@
 {
   "id": "diagram-ink",
   "name": "Diagram Ink",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "minAppVersion": "1.15.1",
   "description": "Edit PlantUML and Mermaid diagrams locally, with persistent text drafts, zoom, and static HTML or PDF export.",
   "author": "xczs666",
