@@ -1,0 +1,3 @@
+!include nested/labels.puml
+participant "Client" as A
+participant "Service" as B

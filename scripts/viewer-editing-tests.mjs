@@ -1,0 +1,140 @@
+import path from 'node:path';
+import { checkEditorResize } from './text-editor-tests.mjs';
+
+/** Exercises only the isolated desktop/vault owned by obsidian-test. */
+export async function runViewerEditingTests(page, { fresh, canvas, check, directory }) {
+  const file = 'fixtures/viewer-editing.md';
+  const original = '# Viewer editing\n\n```plantuml\n@startuml\nparticipant "Customer" as A\nparticipant "Core" as B\nA -> B: hello\nA -> B: hello\n@enduml\n```\n\nIndependent paragraph.\n';
+  const viewport = () => page.locator('.crossnote-viewer-viewport');
+  const stage = () => viewport().locator('.crossnote-viewer-stage');
+  const input = () => viewport().getByRole('textbox', { name: '图中文字', exact: true });
+  const label = text => stage().locator('svg text').filter({ hasText: new RegExp(`^${text}$`) }).last();
+  const current = () => page.evaluate(file => app.plugins.plugins['diagram-ink'].editing.documents.current(file).text, file);
+  const transform = () => stage().evaluate(el => el.style.transform);
+  const openViewer = async () => {
+    await canvas().locator('svg').waitFor();
+    await canvas().locator('..').getByRole('button', { name: '查看大图', exact: true }).click();
+    await viewport().waitFor();
+  };
+  const closeViewer = async () => { await page.evaluate(() => app.plugins.plugins['diagram-ink'].viewer.close()); await viewport().waitFor({ state: 'detached' }); };
+  const edit = async text => { await label(text).dblclick(); await input().waitFor({ timeout: 30000 }); };
+  const insideViewport = () => input().evaluate(el => {
+    const form = el.closest('.crossnote-label-editor').getBoundingClientRect(), screen = el.closest('.crossnote-viewer-viewport').getBoundingClientRect();
+    return form.left >= screen.left && form.top >= screen.top && form.right <= screen.right && form.bottom <= screen.bottom;
+  });
+  await fresh(file, original);
+  const renderCalls = await page.evaluate(() => {
+    const p = app.plugins.plugins['diagram-ink'], render = p.runtime.render.bind(p.runtime);
+    p.viewerTestRenders = 0; p.runtime.render = (...args) => { p.viewerTestRenders++; return render(...args); };
+    return p.viewerTestRenders;
+  });
+  await openViewer();
+  await viewport().dblclick({ position: { x: 8, y: 8 } });
+  check('Viewer double-click on background opens no editor and leaves its snapshot unchanged', await input().count() === 0 && await current() === original);
+  const point = await label('hello').boundingBox();
+  await page.mouse.move(point.x + point.width / 2, point.y + point.height / 2); await page.mouse.wheel(0, -120);
+  await page.waitForTimeout(80);
+  const beforeEdit = await transform();
+  check('Opening and navigating a viewer still reuses its SVG without rendering', await page.evaluate(() => app.plugins.plugins['diagram-ink'].viewerTestRenders) === renderCalls);
+  await edit('hello');
+  check('Double-clicking viewer text preserves zoom and position and opens the selected duplicate', await input().inputValue() === 'hello' && beforeEdit === await transform() && await viewport().count() === 1);
+  check('Viewer editor has a visible focused caret and stays inside the viewport', await input().evaluate(el => el.ownerDocument.activeElement === el && el.selectionStart === el.value.length && el.selectionEnd === el.value.length && getComputedStyle(el).caretColor === 'rgb(32, 39, 53)') && await insideViewport());
+  const resizedWidth = await checkEditorResize(page, { input: input(), check, label: 'Enlarged editor' });
+  check('Resizing the enlarged input does not move or zoom its image', beforeEdit === await transform() && await insideViewport());
+  await page.keyboard.insertText(' ');
+  await page.keyboard.press('Enter');
+  check('Space and newline type in the viewer editor without changing its view or source', await input().inputValue() === 'hello \n' && beforeEdit === await transform() && await current() === original);
+  await input().fill(Array.from({ length: 30 }, (_, i) => `line ${i}`).join('\n'));
+  await input().hover(); await page.mouse.wheel(0, 140); await page.waitForTimeout(80);
+  check('Scrolling the viewer textarea scrolls the input instead of zooming the diagram', beforeEdit === await transform());
+  await input().fill('viewer second');
+  await viewport().click({ position: { x: 8, y: 8 } });
+  check('Clicking the enlarged canvas preserves the unfinished viewer draft', await input().inputValue() === 'viewer second' && await current() === original);
+  const screen = await viewport().boundingBox();
+  await page.mouse.move(screen.x + 20, screen.y + screen.height - 20); await page.mouse.down();
+  await page.mouse.move(screen.x + 70, screen.y + screen.height - 45, { steps: 5 }); await page.mouse.up();
+  check('Dragging while a viewer draft is open moves the diagram and keeps the editor visible', await transform() !== beforeEdit && await insideViewport() && await input().inputValue() === 'viewer second');
+  const beforeZoom = await transform();
+  await page.mouse.move(screen.x + 20, screen.y + screen.height - 20); await page.mouse.wheel(0, -50); await page.waitForTimeout(80);
+  const inputSize = await input().evaluate(el => getComputedStyle(el).fontSize);
+  check('Zooming with an open viewer editor repositions it within the screen without scaling its font', await transform() !== beforeZoom && await insideViewport() && inputSize === '13px');
+  check('Viewer navigation retains the user-adjusted input width', Math.abs((await input().locator('..').boundingBox()).width - resizedWidth) < 1);
+  const mini = viewport().locator('.crossnote-viewer-overview'), miniBox = await mini.boundingBox();
+  await mini.click({ position: { x: miniBox.width * .75, y: miniBox.height * .65 } });
+  check('Miniature navigation keeps the open viewer draft visible and unchanged', await insideViewport() && await input().inputValue() === 'viewer second');
+  await page.evaluate(() => { document.querySelector('.crossnote-viewer').style.width = '75vw'; document.querySelector('.crossnote-viewer').style.height = '70vh'; });
+  await page.waitForTimeout(100);
+  check('Resizing a viewer keeps its editable field inside the available viewport', await insideViewport());
+  const beforeSubmit = await transform();
+  await input().press('Meta+Enter');
+  await label('viewer second').waitFor({ timeout: 30000 });
+  check('Viewer submission updates only its selected duplicate and synchronizes the miniature', await current() === original.replace('A -> B: hello\n@enduml', 'A -> B: viewer second\n@enduml') && await viewport().locator('.crossnote-viewer-overview-image').locator('svg').evaluate(el => el.textContent.includes('viewer second')) && await input().count() === 0);
+  check('Successful viewer submission preserves its manual zoom and position', beforeSubmit === await transform());
+  check('Successful viewer submission keeps the reading tab active behind the large image', await page.evaluate(() => app.workspace.activeLeaf?.view?.getMode() === 'preview'));
+  await edit('viewer second'); await input().fill('second pass'); await input().press('Meta+Enter');
+  await label('second pass').waitFor({ timeout: 30000 });
+  check('The updated viewer can edit the same field again without reopening', (await current()).includes('A -> B: second pass'));
+  await page.evaluate(file => app.plugins.plugins['diagram-ink'].editing.documents.current(file).view.editor.undo(), file);
+  check('A viewer edit is one native undo step and external undo leaves the snapshot unchanged', (await current()).includes('A -> B: viewer second') && await label('second pass').count() === 1);
+  await page.evaluate(file => app.plugins.plugins['diagram-ink'].editing.documents.current(file).view.editor.redo(), file);
+  await edit('second pass'); await input().fill('reopen viewer draft');
+  await closeViewer();
+  await canvas().locator('svg text').filter({ hasText: /^second pass$/ }).last().waitFor({ timeout: 20000 });
+  await openViewer(); await input().waitFor({ timeout: 30000 });
+  check('Closing and reopening an enlarged diagram restores its shared unfinished draft', await input().inputValue() === 'reopen viewer draft');
+  await input().press('Escape');
+  check('Escape in a viewer input cancels its draft and keeps the large diagram open', await viewport().count() === 1 && await input().count() === 0 && await page.evaluate(file => app.plugins.plugins['diagram-ink'].editing.drafts.all(file).length === 0, file));
+  await page.keyboard.press('Escape'); await viewport().waitFor({ state: 'detached' });
+  check('Escape after cancelling text editing closes the large diagram', await viewport().count() === 0);
+
+  await openViewer(); await edit('second pass'); await input().fill('custom viewer');
+  await page.evaluate(async () => { const p = app.plugins.plugins['diagram-ink']; p.settings.textSubmitKey = 'Shift-Enter'; p.settings.textNewlineKey = 'Mod-Enter'; await p.saveSettings(false); });
+  await input().press('Meta+Enter');
+  check('Viewer editing immediately uses the configured newline shortcut', await input().inputValue() === 'custom viewer\n');
+  await input().evaluate(el => { el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '字' })); el.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter', shiftKey: true, isComposing: true })); el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '字' })); });
+  check('Viewer text composition does not accidentally submit or close the dialog', await input().count() === 1 && !(await current()).includes('custom viewer'));
+  await input().fill('custom viewer'); await input().press('Shift+Enter');
+  await label('custom viewer').waitFor({ timeout: 30000 });
+  check('Viewer editing uses the configured submit shortcut', (await current()).includes('A -> B: custom viewer'));
+  await page.evaluate(async () => { const p = app.plugins.plugins['diagram-ink']; p.settings.textSubmitKey = 'Mod-Enter'; p.settings.textNewlineKey = 'Enter'; await p.saveSettings(false); });
+  await edit('custom viewer'); await input().fill('merged viewer');
+  await page.evaluate(file => { const v = app.plugins.plugins['diagram-ink'].editing.documents.current(file).view; v.editor.setValue('# Added heading\n\n' + v.editor.getValue().replace('Independent paragraph.', 'Independent unsaved change.')); }, file);
+  await input().press('Meta+Enter'); await label('merged viewer').waitFor({ timeout: 30000 });
+  check('Viewer submission merges independent unsaved source edits and shifted diagram lines', (await current()).startsWith('# Added heading\n\n') && (await current()).includes('Independent unsaved change.'));
+  await edit('merged viewer'); await input().fill('not exported viewer draft');
+  const exported = await page.evaluate(async file => {
+    const p = app.plugins.plugins['diagram-ink'], v = p.navigation.markdownViews().find(v => v.file?.path === file && v.getMode() === 'preview');
+    const html = await p.snapshot(v);
+    return !html.includes('not exported viewer draft') && !html.includes('crossnote-label-editor') && html.includes('merged viewer');
+  }, file);
+  check('Export excludes the enlarged editor and its unsubmitted draft', exported);
+  await page.screenshot({ path: path.join(directory, 'viewer-editing.png') });
+  await viewport().getByRole('button', { name: '定位源码', exact: true }).click();
+  await viewport().waitFor({ state: 'detached' });
+  check('Source navigation closes the viewer and preserves its draft for recovery', await page.evaluate(file => app.plugins.plugins['diagram-ink'].editing.drafts.all(file).some(d => d.value === 'not exported viewer draft') && app.plugins.plugins['diagram-ink'].editing.documents.current(file).view.getMode() === 'source', file));
+  await page.evaluate(file => { const e = app.plugins.plugins['diagram-ink'].editing; for (const d of e.drafts.all(file)) e.cancel(d.id); }, file);
+
+  await fresh(file, original); await openViewer(); await edit('hello'); await input().fill('viewer conflict');
+  await page.evaluate(async file => { const p = app.plugins.plugins['diagram-ink'], d = p.editing.drafts.all(file)[0], v = await p.editing.documents.writer(d.baseline); v.editor.setValue(v.editor.getValue().replace('A -> B: hello\n@enduml', 'A -> B: external change\n@enduml')); }, file);
+  check('External source changes do not replace an open viewer snapshot or its draft', await label('hello').count() === 1 && await input().inputValue() === 'viewer conflict');
+  await input().press('Meta+Enter'); await viewport().waitFor({ state: 'detached', timeout: 30000 });
+  await page.waitForFunction(() => app.plugins.plugins['diagram-ink'].editing.commits.size === 0, null, { timeout: 30000 });
+  check('A viewer source conflict preserves incoming source and draft and reveals source editing', (await current()).includes('A -> B: external change') && !(await current()).includes('A -> B: viewer conflict') && await page.evaluate(file => app.plugins.plugins['diagram-ink'].editing.drafts.all(file).some(d => d.value === 'viewer conflict'), file));
+  check('Viewer conflict reveals the likely changed line instead of the diagram start', await page.evaluate(file => { const v = app.plugins.plugins['diagram-ink'].editing.documents.current(file).view; return v.editor.getLine(v.editor.getCursor().line) === 'A -> B: external change'; }, file));
+  await page.evaluate(file => { const e = app.plugins.plugins['diagram-ink'].editing; for (const d of e.drafts.all(file)) e.cancel(d.id); }, file);
+
+  await fresh('fixtures/viewer-macro.md', '```plantuml\n@startuml\n!define MSG hello\nA -> B: MSG\n@enduml\n```\n');
+  await openViewer(); await label('hello').dblclick(); await viewport().waitFor({ state: 'detached', timeout: 30000 });
+  // Closing the overlay precedes async source navigation and its final notice.
+  await page.waitForFunction(() => app.plugins.plugins['diagram-ink'].navigation.markdownViews().some(v => v.file?.path === 'fixtures/viewer-macro.md' && v.getMode() === 'source' && v.editor.getLine(v.editor.getCursor().line) === 'A -> B: MSG') && [...document.querySelectorAll('.notice')].some(el => /独立来源/.test(el.textContent) && /可能的源码位置/.test(el.textContent)), null, { timeout: 30000 });
+  check('Unmappable enlarged text explains its source limitation and opens source', await page.evaluate(() => [...document.querySelectorAll('.notice')].some(el => /独立来源/.test(el.textContent)) && app.plugins.plugins['diagram-ink'].navigation.markdownViews().some(v => v.file?.path === 'fixtures/viewer-macro.md' && v.getMode() === 'source')));
+  check('Unmappable enlarged text navigates to its probable macro statement with an approximate notice', await page.evaluate(() => { const v = app.plugins.plugins['diagram-ink'].editing.documents.current('fixtures/viewer-macro.md').view; return v.editor.getLine(v.editor.getCursor().line) === 'A -> B: MSG' && [...document.querySelectorAll('.notice')].some(e => /可能的源码位置/.test(e.textContent)); }));
+
+  await fresh(file, original);
+  await page.evaluate(async file => { const v = app.plugins.plugins['diagram-ink'].navigation.markdownViews().find(v => v.file?.path === file); await v.leaf.setViewState({ type: 'markdown', state: { file, mode: 'source' } }); v.editor.setCursor({ line: 0, ch: 0 }); }, file);
+  const live = page.locator('.markdown-source-view .crossnote-diagram').first();
+  await live.getByRole('button', { name: '查看大图', exact: true }).click(); await edit('hello'); await input().fill('enlarged live'); await input().press('Meta+Enter');
+  await label('enlarged live').waitFor({ timeout: 30000 });
+  check('A viewer opened from Live Preview edits its actual source and stays open', (await current()).includes('A -> B: enlarged live') && await viewport().count() === 1);
+  await closeViewer();
+}

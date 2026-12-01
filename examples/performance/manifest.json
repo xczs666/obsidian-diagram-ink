@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "description": "Frozen synthetic performance corpus. Each scenario is measured separately.",
+  "samples": [
+    {
+      "file": "plantuml-simple.puml",
+      "bytes": 32,
+      "sha256": "f5ad3da2b4ba1e475ee45a8a64360b9ab1875eac2b9b1d6e0dda67a67418193d",
+      "group": "simple"
+    },
+    {
+      "file": "plantuml-81-messages.puml",
+      "bytes": 1548,
+      "sha256": "8d48f0930d9e0ed71c564144949519e611e214ae570f125be7244434ee3126df",
+      "group": "complex",
+      "messages": 81
+    },
+    {
+      "file": "plantuml-duplicate-labels.puml",
+      "bytes": 294,
+      "sha256": "7f211e3dadf5d2aff6cc145820d36de5c8e556cbde0092c69c49e41b4654eb7d",
+      "group": "complex"
+    },
+    {
+      "file": "plantuml-nested-include.puml",
+      "bytes": 79,
+      "sha256": "afcbc53f913fbbc9d4b23d4ce33f0656574832b295c90fa21583be62e0e7c50d",
+      "group": "complex",
+      "localDependencies": 2
+    },
+    {
+      "file": "mermaid-simple-flow.mmd",
+      "bytes": 34,
+      "sha256": "b447c82057a0b29d1d1e91a6731159b5f3a74af4e5f85611b0ad8c383858f5bb",
+      "group": "simple"
+    },
+    {
+      "file": "mermaid-simple-sequence.mmd",
+      "bytes": 29,
+      "sha256": "63039fec49f398d3f516162a609cd59e69c7706078b7e07307f7ee47f1872749",
+      "group": "simple"
+    },
+    {
+      "file": "mermaid-complex-flow.mmd",
+      "bytes": 1123,
+      "sha256": "3a2142f7b775953f09c500f53c92b5b535aff7d69ae87d079339b89dbd9fb2c1",
+      "group": "complex",
+      "nodes": 40,
+      "edges": 46
+    }
+  ]
+}

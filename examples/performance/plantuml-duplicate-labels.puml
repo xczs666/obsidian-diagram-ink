@@ -1,0 +1,14 @@
+@startuml
+A -> B: repeated label
+A -> B: repeated label
+A -> B: repeated label
+A -> B: repeated label
+A -> B: repeated label
+A -> B: repeated label
+A -> B: repeated label
+A -> B: repeated label
+A -> B: repeated label
+A -> B: repeated label
+A -> B: repeated label
+A -> B: repeated label
+@enduml

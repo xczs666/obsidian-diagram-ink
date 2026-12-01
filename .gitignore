@@ -1,0 +1,27 @@
+node_modules/
+main.js
+main.js.map
+dist/
+.test-artifacts/
+resources/*.jar
+
+
+# Runtime evidence is private until individually reviewed for publication.
+docs/screenshots/
+docs/*results.json
+docs/validation-*.json
+
+resources/plantuml-macos-arm64-*
+resources/plantuml-macos-x64-*
+resources/plantuml-linux-*
+resources/plantuml-windows-*
+resources/*.exe
+resources/*.dll
+resources/*.zip
+*.log
+.DS_Store
+.env
+.env.*
+data.json
+drafts-v*.json
+exports/

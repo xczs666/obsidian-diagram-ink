@@ -1,0 +1,53 @@
+.crossnote-diagram { margin: 1em 0; border: 1px solid var(--background-modifier-border); border-radius: 6px; overflow: hidden; contain: layout; }
+.crossnote-tools { display: flex; align-items: center; gap: 6px; padding: 5px 8px; background: var(--background-secondary); }
+.crossnote-tools button { font-size: 11px; height: 24px; padding: 0 6px; flex-shrink: 0; }
+.crossnote-status { font-size: 11px; flex: 1; min-width: 0; white-space: pre-wrap; max-height: 100px; overflow: auto; }
+[data-crossnote-state="error"] > .crossnote-tools { color: var(--text-error); }
+.crossnote-canvas { display: block; position: relative; padding: 14px; background: #fff !important; color-scheme: light !important; overflow: auto; }
+.crossnote-canvas { cursor: zoom-in; }
+.crossnote-canvas.crossnote-is-editing { min-height: 170px; overflow: visible; cursor: default; }
+.crossnote-diagram.crossnote-has-editor { position: relative; z-index: 20; }
+.crossnote-draft-entry { padding: 8px 0 16px; border-bottom: 1px solid var(--background-modifier-border); }
+.crossnote-draft-entry button { margin: 6px 6px 0 0; }
+.crossnote-label-editor { position: absolute; z-index: 16; box-sizing: border-box; min-width: min(220px, 100%); max-width: calc(100% - 8px); padding: 7px; background: #fff; color: #202735; border: 1px solid #5683d3; border-radius: 4px; box-shadow: 0 3px 14px #17203325; cursor: default; font: 13px/1.5 -apple-system, BlinkMacSystemFont, sans-serif; }
+.crossnote-label-editor textarea { display: block; box-sizing: border-box; width: 100%; min-height: 62px; resize: none; border: 0; outline: none; box-shadow: none; background: #fff; color: #202735; caret-color: #202735; cursor: text; font: inherit; padding: 2px; white-space: pre-wrap; }
+.crossnote-label-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 5px; }
+.crossnote-label-actions button { border: 0; border-radius: 3px; background: #eef2f8; color: #364d70; padding: 3px 6px; height: auto; font: 11px/1.5 -apple-system, sans-serif; cursor: pointer; }
+.crossnote-label-message { display: block; font-size: 11px; color: #526078; margin-top: 4px; padding-right: 12px; white-space: pre-wrap; }
+.crossnote-label-editor .crossnote-label-resize { position: absolute; right: 1px; bottom: 1px; width: 16px; height: 16px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg,transparent 60%,#5683d3 61%,#5683d3 67%,transparent 68%,transparent 77%,#5683d3 78%,#5683d3 84%,transparent 85%); }
+.crossnote-label-resize:focus-visible { outline: 2px solid #5683d3; }
+.modal-container .modal.crossnote-viewer { width: 94vw; max-width: 1600px; height: 90vh; max-height: 94vh; display: flex; flex-direction: column; border: 0; border-radius: 0; padding: 0; outline: none; box-shadow: none; background: #fff; }
+.modal.crossnote-viewer .modal-header,.modal.crossnote-viewer .modal-title,.modal.crossnote-viewer .modal-close-button,.modal.crossnote-viewer .modal-header-button { display: none; }
+.crossnote-viewer .modal-content { display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; margin: 0; padding: 0; }
+.crossnote-viewer-viewport { position: relative; flex: 1; min-height: 100px; overflow: clip; overscroll-behavior: contain; background: #fff !important; color-scheme: light; border: 0; border-radius: 0; outline: none; box-shadow: none; cursor: grab; touch-action: none; user-select: none; }
+.crossnote-viewer-viewport.is-dragging { cursor: grabbing; }
+.crossnote-viewer-stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.crossnote-viewer-overview { position: absolute; top: 16px; right: 16px; z-index: 1; overflow: hidden; background: rgba(248,249,251,.97); border: 0; border-radius: 3px; cursor: grab; }
+.crossnote-viewer-overview.is-dragging { cursor: grabbing; }
+.crossnote-viewer-overview:focus-visible { outline: 2px solid #5683d3; outline-offset: 2px; }
+.crossnote-viewer-overview-image { width: 100%; height: 100%; pointer-events: none; }
+.crossnote-viewer-overview-range { position: absolute; box-sizing: border-box; border: 1.5px solid #5683d3; background: rgba(86,131,211,.10); pointer-events: none; }
+.crossnote-viewer-viewport > .crossnote-label-editor { z-index: 2; user-select: text; touch-action: auto; }
+.crossnote-viewer-status { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.workspace-leaf-content .view-content { position: relative; }
+.crossnote-outline { position: absolute; z-index: 15; border: 1px solid var(--background-modifier-border); border-radius: 8px; background: var(--background-primary); color: var(--text-normal); box-shadow: 0 3px 16px #0002; display: flex; flex-direction: column; overflow: hidden; }
+.crossnote-outline[hidden] { display: none; }
+.crossnote-outline-header { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; min-height: 33px; background: var(--background-secondary); cursor: move; touch-action: none; }
+.crossnote-outline button { background: transparent; box-shadow: none; border: 0; font-size: 12px; }
+.crossnote-outline-header button:last-child { margin-left: 24px; }
+.crossnote-outline-list { overflow: auto; padding: 4px 0 12px; flex: 1; }
+.crossnote-outline-list[hidden] { display: none; }
+.crossnote-outline-list button { display: block; width: 100%; text-align: left; height: auto; padding: 5px 8px; white-space: normal; }
+.crossnote-outline-list button.is-active { color: var(--text-accent); background: var(--background-modifier-hover); }
+.crossnote-outline-resize { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg,transparent 65%,var(--text-faint) 65%,var(--text-faint) 75%,transparent 75%); }
+.crossnote-resource-error { color: var(--text-error); font-size: 12px; white-space: pre-wrap; }
+.crossnote-export-host { position: fixed; top: 0; left: 0; width: 1000px; height: 100vh; overflow: auto; opacity: .01; pointer-events: none; z-index: -1; }
+.crossnote-export-host .markdown-preview-view { height: auto; overflow: visible; padding: 24px; }
+.crossnote-export-host .markdown-preview-sizer { min-height: 0 !important; padding-bottom: 0 !important; }
+@media print { .crossnote-outline,.crossnote-tools { display: none !important; } .crossnote-canvas { overflow: visible; } }
+.crossnote-settings-hint { color: var(--text-muted); }
+.crossnote-settings .crossnote-setting-feedback { margin-top: 6px; font-size: var(--font-smaller); color: var(--text-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.crossnote-settings .crossnote-setting-feedback[data-state="saved"] { color: var(--text-success, var(--text-accent)); }
+.crossnote-settings .crossnote-setting-feedback[data-state="error"] { color: var(--text-error); }
+.crossnote-settings input[aria-invalid="true"] { border-color: var(--text-error); }
+.crossnote-settings .setting-item-control input[type="text"][aria-label$="路径"] { width: min(32vw, 360px); }

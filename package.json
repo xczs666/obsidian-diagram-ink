@@ -1,0 +1,42 @@
+{
+  "name": "obsidian-diagram-ink",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "description": "Native Obsidian diagram editing for PlantUML and Mermaid.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "package": "node scripts/build.mjs --package",
+    "test:native": "tsx --test tests/native/*.test.ts",
+    "test:desktop": "node scripts/customer-test.mjs",
+    "release:check": "node scripts/release-check.mjs",
+    "test:pdf": "tsx --test tests/desktop/pdf.test.ts"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.13",
+    "ws": "8.23.0"
+  },
+  "devDependencies": {
+    "@lezer/markdown": "1.8.2",
+    "@playwright/test": "1.65.1",
+    "@types/node": "26.6.11",
+    "@types/ws": "8.18.2",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.2",
+    "obsidian": "1.14.4",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xczs666/obsidian-diagram-ink.git"
+  }
+}

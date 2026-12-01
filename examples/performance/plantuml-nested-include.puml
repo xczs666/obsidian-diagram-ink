@@ -1,0 +1,4 @@
+@startuml
+!include includes/participants.puml
+A -> B: included example
+@enduml
