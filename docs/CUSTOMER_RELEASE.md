@@ -1,6 +1,6 @@
 # Customer release implementation status
 
-The independent source repository uses plugin identity `diagram-ink`, matching the installed directory and Diagram Ink product name. Earlier trial packages used `crossnote-preview`; upgrade instructions in the README preserve settings, drafts and custom command bindings. Version 0.4.0 is the initial public desktop release, scoped to the macOS ARM64 functionality tested so far. GitHub Releases and the community listing are authoritative for download and publication status.
+The independent source repository uses plugin identity `diagram-ink`, matching the installed directory and Diagram Ink product name. Earlier trial packages used `crossnote-preview`; upgrade instructions in the README preserve settings, drafts and custom command bindings. Version 0.4.0 introduced the initial public desktop release, scoped to the macOS ARM64 functionality tested so far. Version 0.4.1 retains that feature set and qualification scope, loads UI styles from the packaged stylesheet, preserves note-authored CSS in standalone exports, and provides complete English and Simplified Chinese setup and usage instructions for community review. GitHub Releases and the community listing are authoritative for download and publication status.
 
 ## Implemented work
 
@@ -15,6 +15,8 @@ The independent source repository uses plugin identity `diagram-ink`, matching t
 - Local release inspection for permitted files, secret/home-path/private-network patterns, public npm registry URLs, version consistency and reachable Git objects. Additional private-content patterns can be supplied locally; matched values are never printed. Package registry checks apply to current files and reachable history.
 
 ## Validation and outstanding gates
+
+The 0.4.1 community review fixes pass 64 ordinary tests, 93 desktop baseline checks, 52 Mermaid interaction checks and 22 customer installation checks on the existing macOS ARM64 target. See [VALIDATION_0.4.1.md](VALIDATION_0.4.1.md) for the exact scope. This does not change the outstanding device qualification below.
 
 The migration baseline passed 121 existing tests before changes. The renamed candidate passes 64 ordinary tests and 22 isolated customer checks, including a new-ID three-file installation with Mermaid editing, native PlantUML recovery, installation guidance and viewer sizing. Earlier native integration, real-browser PDF lifecycle, full desktop and Mermaid matrices remain scoped to the source revisions recorded in [VALIDATION_0.4.0.md](VALIDATION_0.4.0.md); overlapping checks are not added together. A local existing installation was backed up, renamed, restarted and checked with settings and drafts preserved. Raw reports, logs and screenshots remain local and excluded from public material.
 

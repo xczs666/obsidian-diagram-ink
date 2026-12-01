@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { namespaceSvg } from './svg';
 import { cleanShareMetadata } from './sharing';
+import { mountNoteStyles, noteStyles } from './stylesheets';
 
 const STYLE_PROPERTIES = ['color','background-color','font-family','font-size','font-style','font-weight','line-height','letter-spacing','text-align','text-decoration','text-transform','white-space','word-break','overflow-wrap','display','flex-direction','flex-wrap','align-items','justify-content','gap','grid-template-columns','list-style-type','list-style-position','vertical-align','border-collapse','border-spacing','border-top','border-right','border-bottom','border-left','border-radius','padding-top','padding-right','padding-bottom','padding-left','margin-top','margin-right','margin-bottom','margin-left'];
 export interface SnapshotOptions { app: App; view: MarkdownView; timeoutMs: number; signal?: AbortSignal }
@@ -80,6 +81,7 @@ export async function collectSnapshot(options: SnapshotOptions): Promise<string>
   const bodyStyle = getComputedStyle(view.contentEl);
   host.style.background = bodyStyle.getPropertyValue('--background-primary');
   const controller = new AbortController();
+  const releaseStyles: (() => void)[] = [];
   const abort = () => controller.abort(); signal?.addEventListener('abort', abort, { once: true });
   const deadline = setTimeout(abort, timeoutMs);
   if (signal?.aborted) abort();
@@ -87,10 +89,11 @@ export async function collectSnapshot(options: SnapshotOptions): Promise<string>
     await abortable(MarkdownRenderer.render(app, text, sizer, source, component), controller.signal);
     for (const match of text.matchAll(/<link\b[^>]*\bhref=["']([^"']+)["'][^>]*>/gi)) {
       const file = localPath(match[1], directory); if (!file) continue;
-      const style = sizer.createEl('style'); style.textContent = await inlineCss(await readFile(file, 'utf8'), path.dirname(file));
+      releaseStyles.push(await mountNoteStyles(sizer, await inlineCss(await readFile(file, 'utf8'), path.dirname(file)), controller.signal));
     }
     await waitForSnapshot(sizer, timeoutMs, controller.signal);
     if (view.getViewData() !== text) throw new Error('The note changed while collecting the snapshot. Please export again.');
+    const contentCss = noteStyles(sizer);
     const clone = sizer.cloneNode(true) as HTMLElement;
     const originalNodes = [sizer, ...sizer.querySelectorAll<HTMLElement>('*')];
     const clonedNodes = [clone, ...clone.querySelectorAll<HTMLElement>('*')];
@@ -137,7 +140,7 @@ export async function collectSnapshot(options: SnapshotOptions): Promise<string>
     if (controller.signal.aborted) throw new Error('Snapshot collection exceeded its timeout');
     const escape = (value: string) => value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
     const title = escape(view.file!.basename);
-    return `<!doctype html><html lang="zh-CN" data-crossnote-snapshot="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline';"><title>${title}</title><style>${fonts.replace(/<\/style/gi, '<\\/style')}\nhtml,body{margin:0;padding:0;background:${bodyStyle.getPropertyValue('--background-primary')};color:${bodyStyle.getPropertyValue('--text-normal')};font-family:${bodyStyle.fontFamily}}body{padding:32px;max-width:960px;margin:auto}.markdown-preview-sizer{max-width:none!important;min-height:0!important;padding:0!important;margin:0!important}.crossnote-canvas{background:#fff;color-scheme:light}.crossnote-canvas>svg,img{max-width:100%!important;height:auto!important}pre{overflow-wrap:anywhere;white-space:pre-wrap}table{max-width:100%}input{pointer-events:none}.crossnote-outline,.crossnote-tools{display:none!important}@page{size:A4;margin:12mm}@media print{body{padding:0;max-width:none}h1,h2,h3{break-after:avoid}svg,img,tr{break-inside:avoid}.crossnote-diagram{break-inside:auto}a{color:inherit;text-decoration:none}}</style></head><body class="${document.body.classList.contains('theme-dark') ? 'theme-dark' : 'theme-light'}"><main>${clone.outerHTML}</main></body></html>`;
+    return `<!doctype html><html lang="zh-CN" data-crossnote-snapshot="ready"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline';"><title>${title}</title><style>${`${fonts}\n${contentCss}`.replace(/<\/style/gi, '<\\/style')}\nhtml,body{margin:0;padding:0;background:${bodyStyle.getPropertyValue('--background-primary')};color:${bodyStyle.getPropertyValue('--text-normal')};font-family:${bodyStyle.fontFamily}}body{padding:32px;max-width:960px;margin:auto}.markdown-preview-sizer{max-width:none!important;min-height:0!important;padding:0!important;margin:0!important}.crossnote-canvas{background:#fff;color-scheme:light}.crossnote-canvas>svg,img{max-width:100%!important;height:auto!important}pre{overflow-wrap:anywhere;white-space:pre-wrap}table{max-width:100%}input{pointer-events:none}.crossnote-outline,.crossnote-tools{display:none!important}@page{size:A4;margin:12mm}@media print{body{padding:0;max-width:none}h1,h2,h3{break-after:avoid}svg,img,tr{break-inside:avoid}.crossnote-diagram{break-inside:auto}a{color:inherit;text-decoration:none}}</style></head><body class="${document.body.classList.contains('theme-dark') ? 'theme-dark' : 'theme-light'}"><main>${clone.outerHTML}</main></body></html>`;
   } catch (error) { throw new Error(`Export failed: ${errorMessage(error)}`); }
-  finally { clearTimeout(deadline); signal?.removeEventListener('abort', abort); component.unload(); host.remove(); }
+  finally { clearTimeout(deadline); signal?.removeEventListener('abort', abort); for (const release of releaseStyles) release(); component.unload(); host.remove(); }
 }

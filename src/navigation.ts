@@ -98,7 +98,6 @@ export class Navigation implements EditorBridge {
   private layout(el: HTMLElement): void {
     const s = this.settings();
     el.style.width = `${s.outlineWidth}px`; el.style.height = s.outlineOpen ? `${s.outlineHeight}px` : 'auto';
-    el.style.maxHeight = '80%';
     el.style.left = s.outlineX < 0 ? 'auto' : `${Math.min(s.outlineX, Math.max(0, (el.parentElement?.clientWidth ?? 700) - 160))}px`;
     el.style.right = s.outlineX < 0 ? '16px' : 'auto'; el.style.top = `${s.outlineY}px`;
     el.classList.toggle('is-collapsed', !s.outlineOpen);

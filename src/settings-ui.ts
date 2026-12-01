@@ -117,7 +117,7 @@ export class DiagramInkSettings extends PluginSettingTab {
 
   display(): void {
     const el = this.containerEl; el.empty(); el.addClass('crossnote-settings');
-    el.createEl('h2', { text: this.plugin.manifest.name });
+    new Setting(el).setName('图表与编辑').setHeading();
     el.createEl('p', { cls: 'crossnote-settings-hint', text: '设置自动保存，无需额外点击保存。每项下方会显示保存结果；输入无效时保留原先设置。' });
     const toggle = (key: 'livePreview' | 'outline' | 'syncScroll', name: string, desc: string) => {
       const setting = new Setting(el).setName(name).setDesc(desc), feedback = this.feedback(setting, key);

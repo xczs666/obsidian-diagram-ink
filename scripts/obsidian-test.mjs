@@ -52,6 +52,7 @@ try {
   let page = browser.contexts()[0].pages()[0];
   await page.bringToFront();
   page.on('pageerror', error => results.push({ pageError: error.message }));
+  page.on('console', message => { if (message.type() === 'error') results.push({ consoleError: message.text() }); });
   await page.waitForFunction(() => typeof app !== 'undefined' && app.workspace, { timeout: 30000 });
   await page.evaluate(() => new Promise(resolve => app.workspace.onLayoutReady(resolve)));
   const trust = page.getByRole('button', { name: '信任仓库作者并启用插件', exact: true });
@@ -66,7 +67,8 @@ try {
   const noJava = await page.evaluate(() => { const r = require('child_process').spawnSync('/usr/bin/java', ['-version']); return r.error?.code; });
   check('The owned Obsidian process cannot launch Java', ['EPERM', 'EACCES'].includes(noJava));
   if (!inlineOnly) {
-  await page.evaluate(async () => { const leaf = app.workspace.getLeaf(false); await leaf.openFile(app.vault.getAbstractFileByPath('fixtures/acceptance.md'), { state: { mode: 'preview' } }); });
+  await page.waitForFunction(() => !!app.vault.getFileByPath('fixtures/acceptance.md'), null, { timeout: 30000 });
+  results.push({ opened: await page.evaluate(async () => { const file = app.vault.getFileByPath('fixtures/acceptance.md'); if (!file) throw new Error('The acceptance fixture is not indexed'); const leaf = app.workspace.getLeaf(false); await leaf.openFile(file, { state: { mode: 'preview' } }); return { path: file.path, state: leaf.getViewState(), type: leaf.view.getViewType(), leaves: app.workspace.getLeavesOfType('markdown').length }; }) });
   await page.waitForTimeout(6000);
   results.push(await page.evaluate(() => ({ loaded: Object.keys(app.plugins.plugins), text: document.body.innerText.slice(-6000), diagrams: [...document.querySelectorAll('.crossnote-diagram')].map(e => ({ state: e.dataset.crossnoteState, source: e.dataset.crossnoteSource, line: e.dataset.crossnoteLine, error: e.dataset.crossnoteError, svg: !!e.querySelector('.crossnote-canvas')?.shadowRoot?.querySelector('svg') })) })));
   await page.screenshot({ path: path.join(directory, 'reading.png') });
@@ -78,6 +80,14 @@ try {
     return { outlines: view.contentEl.querySelectorAll('.crossnote-outline').length, diagrams: root.querySelectorAll('.crossnote-diagram[data-crossnote-state="ready"]').length, mermaid: !!root.querySelector('.crossnote-diagram[data-crossnote-language="mermaid"][data-crossnote-state="ready"]'), math: !!root.querySelector('.math'), tasks: root.innerText.includes('测试贷款任务'), dv: !!root.querySelector('.dataview.table-view-table,.dataview table,table.dataview'), resourceErrors: [...root.querySelectorAll('[data-crossnote-resource-error]')].map(e=>e.dataset.crossnoteResourceError), css: getComputedStyle(root.querySelector('.crossnote-fixture')).color };
   });
   results.push({ basic }); check('Native reading: three PlantUML blocks plus enhanced Mermaid, math, Tasks and Dataview', basic.diagrams === 4 && basic.mermaid && basic.math && basic.tasks && basic.dv); check('One outline and local CSS/resources', basic.outlines === 1 && basic.resourceErrors.length === 0 && basic.css === 'rgb(12, 100, 160)');
+  const previousStyles = await page.evaluateHandle(() => document.adoptedStyleSheets.filter(sheet => [...sheet.cssRules].some(rule => rule.cssText.includes('.crossnote-fixture'))));
+  await writeFile(path.join(vault, 'fixtures/资源 中文/note.css'), '.crossnote-fixture{color:rgb(30,110,170)}');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.markdown-preview-view .crossnote-fixture')).color === 'rgb(30, 110, 170)');
+  await page.waitForFunction(sheets => sheets.length > 0 && sheets.every(sheet => !document.adoptedStyleSheets.includes(sheet)), previousStyles, { timeout: 10000 });
+  check('Changed local CSS reloads in reading view and releases replaced stylesheets', await page.evaluate(sheets => sheets.length > 0 && sheets.every(sheet => !document.adoptedStyleSheets.includes(sheet)), previousStyles));
+  await previousStyles.dispose();
+  await writeFile(path.join(vault, 'fixtures/资源 中文/note.css'), '.crossnote-fixture{color:rgb(12,100,160)}');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.markdown-preview-view .crossnote-fixture')).color === 'rgb(12, 100, 160)');
   const mapped=await page.evaluate(()=>[...app.workspace.getLeavesOfType('markdown')[0].view.previewMode.containerEl.querySelectorAll('.crossnote-diagram')].map(e=>({source:e.dataset.crossnoteSource,line:e.dataset.crossnoteLine})));
   check('Reading and embedded diagram source mappings are correct',mapped[0].line==='8' && mapped[1].line==='18' && mapped[2].source==='fixtures/linked.md' && mapped[2].line==='4');
   const colors = await page.evaluate(() => { const svg = document.querySelector('.markdown-preview-view .crossnote-canvas').shadowRoot.querySelector('svg'); const before = svg.outerHTML; document.body.classList.remove('theme-light'); document.body.classList.add('theme-dark'); return { same: before === svg.outerHTML, background: getComputedStyle(svg).backgroundColor, body: getComputedStyle(document.body).getPropertyValue('--background-primary') }; });
@@ -335,6 +345,20 @@ try {
   check('Clicking a failed diagram with no snapshot opens nothing',await page.locator('.crossnote-viewer').count()===0);
   const edge = await page.evaluate(async () => { const p=app.plugins.plugins['diagram-ink']; const file=await app.vault.create('fixtures/resources.md','# 外部资源\n\n![outside](../../outside.svg)\n\n<link rel="stylesheet" href="../../outside.css">\n<div class="outside-fixture">RESOURCE_DONE</div>\n\n```tasks\npath includes IMPOSSIBLE_EMPTY_QUERY_251\n```\n'); const leaf=app.workspace.getLeaf('tab'); await leaf.openFile(file,{state:{mode:'source',source:true}}); const html=await p.snapshot(leaf.view); await require('fs/promises').writeFile(p.absolute('.obsidian/resource-snapshot.html'),html); return {fragments:html.match(/<[^>]*(?:src|alt)[^>]*>/g)?.slice(-5),image:html.includes('data:image/svg+xml;base64,'),css:html.includes('rgb(123, 45, 67)'),empty:html.includes('task-count') && !html.includes('plugin-tasks-list-item')}; });
   results.push({edge}); check('Vault-external image/CSS and zero-result Tasks export',edge.image && edge.css && edge.empty);
+  check('Standalone export retains local CSS without temporary stylesheet URLs', !(await readFile(path.join(vault, '.obsidian/resource-snapshot.html'), 'utf8')).match(/<link\b[^>]*(?:crossnote-note-css|blob:)/i));
+  const { createServer } = await import('node:http');
+  const cssServer = createServer((request, response) => {
+    response.setHeader('Content-Type', 'text/css');
+    response.end(request.url === '/theme.css' ? '@import "./nested.css" screen;' : '.remote-fixture{color:rgb(24,115,166)}');
+  });
+  await new Promise(resolve => cssServer.listen(0, '127.0.0.1', resolve));
+  try {
+    await writeFile(path.join(vault, 'fixtures/remote.css'), `@import "http://127.0.0.1:${cssServer.address().port}/theme.css";`);
+    await page.evaluate(async () => { const file = await app.vault.create('fixtures/remote.md', '<link rel="stylesheet" href="remote.css">\n<div class="remote-fixture">REMOTE_CSS_DONE</div>\n'); await app.workspace.getLeaf('tab').openFile(file, { state: { mode: 'preview' } }); });
+    await page.waitForFunction(() => { const el = document.querySelector('.markdown-preview-view .remote-fixture'); return el && getComputedStyle(el).color === 'rgb(24, 115, 166)'; });
+    const remoteCss = await page.evaluate(async () => { const p = app.plugins.plugins['diagram-ink'], leaf = app.workspace.getLeavesOfType('markdown').find(l => l.view.file?.path === 'fixtures/remote.md'); try { return await p.snapshot(leaf.view); } finally { leaf.detach(); } });
+    check('Nested online CSS imports retain media rules in reading and standalone export', remoteCss.includes('@media screen') && remoteCss.includes('rgb(24, 115, 166)') && !remoteCss.includes('@import'));
+  } finally { await new Promise((resolve, reject) => cssServer.close(error => error ? reject(error) : resolve())); }
   const invalid = await page.evaluate(async () => { const p=app.plugins.plugins['diagram-ink']; const v=app.workspace.getLeavesOfType('markdown').find(l=>l.view.file?.path==='fixtures/resources.md').view; v.editor.setValue('# Bad query\n\n```dataview\nTHIS IS INVALID QUERY SYNTAX\n```'); try { await p.snapshot(v);return false;}catch(e){return /Dataview query failed/.test(e.message);} });
   check('Failed dynamic queries stop export explicitly',invalid);
   const unsupported = await page.evaluate(async()=>{const p=app.plugins.plugins['diagram-ink'];const v=app.workspace.getLeavesOfType('markdown').find(l=>l.view.file?.path==='fixtures/resources.md').view;v.editor.setValue('# Script\n\n```dataviewjs\nawait new Promise(r=>setTimeout(r,30000)); dv.paragraph("late");\n```');try{await p.snapshot(v);return false;}catch(e){return /cannot confirm completion/i.test(e.message);}});
@@ -378,6 +402,7 @@ try {
   }});
   }
   check('Desktop regression completes without uncaught renderer errors',!results.some(r=>r.pageError));
+  check('Packaged diagram styles load without content security policy errors', !results.some(r => r.consoleError?.includes('Content Security Policy')));
   console.log(JSON.stringify({ directory, results }, null, 2));
 } catch (error) { if(browser) { const p=browser.contexts()[0].pages()[0]; await p.screenshot({path:path.join(directory,'failure.png')}).catch(()=>{}); results.push({liveState:await p.evaluate(()=>({text:document.body.innerText.slice(-4000),pending:[...document.querySelectorAll('[data-crossnote-state=error]')].map(e=>e.dataset.crossnoteError)})).catch(()=>({}))}); } results.push({ failure: error.stack }); process.exitCode = 1; console.error(error); }
 finally {

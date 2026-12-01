@@ -6,15 +6,16 @@ import type { TextEditing } from './text-editing';
 import type { RenderBaseline } from './text-mapping';
 import { svgElement } from './diagrams';
 import { namespaceSvg } from './svg';
+import { mountDiagramStyles } from './stylesheets';
 
 export class DiagramViewer {
   private modal?: DiagramModal;
-  constructor(private app: App, private settings: () => Settings, private editing?: TextEditing) {}
+  constructor(private app: App, private settings: () => Settings, private stylesheet: string, private editing?: TextEditing) {}
   open(svg: SVGSVGElement, baseline?: RenderBaseline): void {
     this.close();
     const cloned = svg.cloneNode(true) as SVGSVGElement;
     if (cloned.classList.contains('pele')) namespaceSvg(cloned);
-    const modal = new DiagramModal(this.app, cloned, this.settings, () => { if (this.modal === modal) this.modal = undefined; }, this.editing, baseline);
+    const modal = new DiagramModal(this.app, cloned, this.settings, this.stylesheet, () => { if (this.modal === modal) this.modal = undefined; }, this.editing, baseline);
     this.modal = modal; modal.open();
   }
   close(): void { this.modal?.close(); this.modal = undefined; }
@@ -26,7 +27,7 @@ class DiagramModal extends Modal {
   private observer?: ResizeObserver;
   private paint?: () => void;
   private disconnectEditing?: () => void;
-  constructor(app: App, private svg: SVGSVGElement, private settings: () => Settings, private onDismiss: () => void, private editing?: TextEditing, private baseline?: RenderBaseline) { super(app); }
+  constructor(app: App, private svg: SVGSVGElement, private settings: () => Settings, private stylesheet: string, private onDismiss: () => void, private editing?: TextEditing, private baseline?: RenderBaseline) { super(app); }
   refresh(): void { this.paint?.(); }
   onOpen(): void {
     this.modalEl.addClass('crossnote-viewer');
@@ -39,8 +40,7 @@ class DiagramModal extends Modal {
     const viewport = this.contentEl.createDiv({ cls: 'crossnote-viewer-viewport', attr: { tabindex: '0', 'aria-labelledby': label } });
     const stage = viewport.createDiv('crossnote-viewer-stage');
     const shadow = stage.attachShadow({ mode: 'open' });
-    const style = viewport.ownerDocument.createElement('style');
-    style.textContent = ':host{display:block;color-scheme:light;color:#181818}:host>svg{display:block!important;width:100%!important;height:100%!important;max-width:none!important;margin:0!important;background:white!important}svg text{cursor:text;pointer-events:bounding-box}';
+    mountDiagramStyles(shadow, this.stylesheet);
     const vb = this.svg.viewBox.baseVal;
     const width = vb.width || this.svg.width.baseVal.value || 800;
     const height = vb.height || this.svg.height.baseVal.value || 600;
@@ -48,14 +48,13 @@ class DiagramModal extends Modal {
     const overviewLabel = this.contentEl.createSpan({ text: '图表缩略图，单击跳转到对应位置，按住左键拖动实时移动视图，方向键移动视图，空格切换适应屏幕与上次浏览状态', attr: { id: `${label}-overview`, hidden: '' } });
     const overview = viewport.createDiv({ cls: 'crossnote-viewer-overview', attr: { role: 'group', tabindex: '0', 'aria-labelledby': overviewLabel.id } });
     const miniature = overview.createDiv('crossnote-viewer-overview-image').attachShadow({ mode: 'open' });
-    const miniatureStyle = style.cloneNode(true) as HTMLStyleElement;
-    miniatureStyle.textContent = style.textContent.replace('background:white!important', 'background:transparent!important');
+    mountDiagramStyles(miniature, this.stylesheet);
     const miniatureSvg = this.svg.cloneNode(true) as SVGSVGElement;
     if (miniatureSvg.classList.contains('pele')) namespaceSvg(miniatureSvg);
-    miniature.append(miniatureStyle, miniatureSvg);
+    miniature.append(miniatureSvg);
     const range = overview.createDiv('crossnote-viewer-overview-range');
     const status = viewport.createSpan({ cls: 'crossnote-viewer-status', attr: { 'aria-live': 'polite' } });
-    shadow.append(style, this.svg);
+    shadow.append(this.svg);
     const geometry = new ViewerGeometry(width, height, viewport.clientWidth, viewport.clientHeight);
     const paint = this.paint = () => {
       stage.style.transform = `translate(${geometry.x}px,${geometry.y}px) scale(${geometry.scale})`; viewport.dataset.scale = String(geometry.scale);

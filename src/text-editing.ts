@@ -269,7 +269,7 @@ export class TextEditing {
     for (const draft of drafts) {
       const entry = modal.contentEl.createDiv('crossnote-draft-entry');
       entry.createEl('p', { text: draft.baseline.source });
-      const text = entry.createEl('textarea', { attr: { 'aria-label': '未提交草稿', readonly: 'true' } }); text.value = draft.value; text.style.width = '100%';
+      const text = entry.createEl('textarea', { attr: { 'aria-label': '未提交草稿', readonly: 'true' } }); text.value = draft.value;
       entry.createEl('button', { text: '复制草稿' }).onclick = () => { void navigator.clipboard.writeText(draft.value).then(() => new Notice('已复制草稿')).catch(e => new Notice(errorMessage(e))); };
       entry.createEl('button', { text: '定位源码' }).onclick = () => { modal.close(); void this.documents.source(draft.baseline, draft.target); };
       entry.createEl('button', { text: '丢弃草稿' }).onclick = () => { this.cancel(draft.id); if (!this.drafts.get(draft.id)) entry.remove(); };

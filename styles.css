@@ -9,6 +9,8 @@
 .crossnote-diagram.crossnote-has-editor { position: relative; z-index: 20; }
 .crossnote-draft-entry { padding: 8px 0 16px; border-bottom: 1px solid var(--background-modifier-border); }
 .crossnote-draft-entry button { margin: 6px 6px 0 0; }
+.crossnote-draft-entry textarea { width: 100%; }
+.crossnote-render-staging { display: none; }
 .crossnote-label-editor { position: absolute; z-index: 16; box-sizing: border-box; min-width: min(220px, 100%); max-width: calc(100% - 8px); padding: 7px; background: #fff; color: #202735; border: 1px solid #5683d3; border-radius: 4px; box-shadow: 0 3px 14px #17203325; cursor: default; font: 13px/1.5 -apple-system, BlinkMacSystemFont, sans-serif; }
 .crossnote-label-editor textarea { display: block; box-sizing: border-box; width: 100%; min-height: 62px; resize: none; border: 0; outline: none; box-shadow: none; background: #fff; color: #202735; caret-color: #202735; cursor: text; font: inherit; padding: 2px; white-space: pre-wrap; }
 .crossnote-label-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 5px; }
@@ -30,7 +32,7 @@
 .crossnote-viewer-viewport > .crossnote-label-editor { z-index: 2; user-select: text; touch-action: auto; }
 .crossnote-viewer-status { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .workspace-leaf-content .view-content { position: relative; }
-.crossnote-outline { position: absolute; z-index: 15; border: 1px solid var(--background-modifier-border); border-radius: 8px; background: var(--background-primary); color: var(--text-normal); box-shadow: 0 3px 16px #0002; display: flex; flex-direction: column; overflow: hidden; }
+.crossnote-outline { position: absolute; z-index: 15; max-height: 80%; border: 1px solid var(--background-modifier-border); border-radius: 8px; background: var(--background-primary); color: var(--text-normal); box-shadow: 0 3px 16px #0002; display: flex; flex-direction: column; overflow: hidden; }
 .crossnote-outline[hidden] { display: none; }
 .crossnote-outline-header { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; min-height: 33px; background: var(--background-secondary); cursor: move; touch-action: none; }
 .crossnote-outline button { background: transparent; box-shadow: none; border: 0; font-size: 12px; }
@@ -51,3 +53,12 @@
 .crossnote-settings .crossnote-setting-feedback[data-state="error"] { color: var(--text-error); }
 .crossnote-settings input[aria-invalid="true"] { border-color: var(--text-error); }
 .crossnote-settings .setting-item-control input[type="text"][aria-label$="路径"] { width: min(32vw, 360px); }
+
+/* Loaded from this same file inside each diagram's shadow root. */
+:host(.crossnote-canvas) { display: block; position: relative; color-scheme: light; background: white; color: #181818; }
+:host(.crossnote-canvas) > svg { display: block; max-width: 100% !important; height: auto !important; margin: auto; }
+:host(.crossnote-canvas) svg text { cursor: text; }
+:host(.crossnote-viewer-stage), :host(.crossnote-viewer-overview-image) { display: block; color-scheme: light; color: #181818; }
+:host(.crossnote-viewer-stage) > svg, :host(.crossnote-viewer-overview-image) > svg { display: block !important; width: 100% !important; height: 100% !important; max-width: none !important; margin: 0 !important; background: white !important; }
+:host(.crossnote-viewer-overview-image) > svg { background: transparent !important; }
+:host(.crossnote-viewer-stage) svg text, :host(.crossnote-viewer-overview-image) svg text { cursor: text; pointer-events: bounding-box; }

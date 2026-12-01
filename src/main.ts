@@ -52,10 +52,11 @@ export default class DiagramInk extends Plugin {
     this.navigation = new Navigation(this.app, () => this.settings, () => this.saveSettings(false));
     const documents = new SourceDocuments(this.app, this.navigation);
     this.editing = new TextEditing(this.app, documents, DraftStore.migrate(this.pluginDirectory), this.engines, () => this.settings, source => this.absolute(source));
-    this.viewer = new DiagramViewer(this.app, () => this.settings, this.editing);
+    const stylesheet = await readFile(path.join(this.pluginDirectory, 'styles.css'), 'utf8');
+    this.viewer = new DiagramViewer(this.app, () => this.settings, stylesheet, this.editing);
     this.clickTiming = new ClickTiming(() => this.settings.diagramClickDelayMs);
     await this.clickTiming.refresh();
-    this.diagrams = new DiagramService(this.engines, () => this.settings, source => this.absolute(source), (source, line) => { void this.navigation.source(source, line); }, this.viewer, this.clickTiming, this.editing, () => { void this.diagnose(); });
+    this.diagrams = new DiagramService(this.engines, stylesheet, () => this.settings, source => this.absolute(source), (source, line) => { void this.navigation.source(source, line); }, this.viewer, this.clickTiming, this.editing, () => { void this.diagnose(); });
     this.capabilities = new CapabilityService({
       plantuml: async signal => {
         const { native } = await this.runtime.paths(signal);
@@ -182,7 +183,7 @@ export default class DiagramInk extends Plugin {
   }
   environmentDiagnostic(): string { return this.capabilities.diagnostic(this.manifest.version, apiVersion); }
   async chooseTool(key: 'nativePath' | 'dotPath' | 'browserPath'): Promise<boolean> {
-    const input = activeDocument.createElement('input'); input.type = 'file'; input.style.display = 'none'; activeDocument.body.append(input);
+    const input = activeDocument.body.createEl('input', { attr: { type: 'file', hidden: '' } });
     return new Promise(resolve => {
       input.addEventListener('cancel', () => { input.remove(); resolve(false); }, { once: true });
       input.addEventListener('change', () => { void (async () => {

@@ -2,7 +2,7 @@
 
 | 项目 | 固定或实测值 |
 | --- | --- |
-| 插件 | 0.4.0 桌面版；完整验收范围见 [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) |
+| 插件 | 0.4.1 桌面版；完整验收范围见 [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) |
 | 最低/已验收 Obsidian | 1.15.1；其他构建尚未全量验收 |
 | 当前实测平台 | macOS ARM64；官方原生程序声明最低 macOS 26.0，实际测试为 26.7.3 |
 | 测试系统 | macOS 26.7.3 ARM64 |
@@ -24,7 +24,7 @@
 
 ## 安装、迁移和回退
 
-先停用插件，备份整个现有插件目录及 `data.json`、`drafts-v1.json`、`drafts-v2.json`、`exports/`。安装包只替换 `main.js`、`manifest.json` 和 `styles.css`，保留个人文件及旧 `resources/`，再启用插件。版本显示应为 0.4.0；环境设置分别显示原生引擎、Graphviz、Mermaid 增强和 PDF 浏览器状态。工具缺失时按安装指引独立准备，再选择文件并复检。
+先停用插件，备份整个现有插件目录及 `data.json`、`drafts-v1.json`、`drafts-v2.json`、`exports/`。安装包只替换 `main.js`、`manifest.json` 和 `styles.css`，保留个人文件及旧 `resources/`，再启用插件。版本显示应为 0.4.1；环境设置分别显示原生引擎、Graphviz、Mermaid 增强和 PDF 浏览器状态。工具缺失时按安装指引独立准备，再选择文件并复检。
 
 v2 首次从 v1 原子导入，不修改原件；已有 v2 不重复导入。草稿恢复需要重新确认当前源码及引擎，不能直接提交旧偏移。遇到损坏/未知版本，保留文件并使用草稿恢复入口复制可用内容，勿以空文件覆盖。旧 Java/JAR 设置保留但不再作为运行选项。
 

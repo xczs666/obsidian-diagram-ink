@@ -12,6 +12,7 @@ import type { TextEditing } from './text-editing';
 import type { RenderBaseline } from './text-mapping';
 import { namespaceSvg } from './svg';
 import { shareSvg } from './sharing';
+import { mountDiagramStyles } from './stylesheets';
 
 export function svgElement(svg: string, doc: Document): SVGSVGElement {
   const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml');
@@ -30,7 +31,7 @@ export class DiagramService {
   private good = new Map<string, RenderBaseline>();
   private owners = new WeakMap<HTMLElement, number>();
   private counter = 0;
-  constructor(readonly runtime: DiagramRegistry, readonly settings: () => Settings, readonly absolute: (source: string) => string, readonly navigate: (source: string, line?: number) => void, readonly viewer: DiagramViewer, readonly timing: ClickTiming, readonly editing?: TextEditing, readonly setup?: () => void) {}
+  constructor(readonly runtime: DiagramRegistry, readonly stylesheet: string, readonly settings: () => Settings, readonly absolute: (source: string) => string, readonly navigate: (source: string, line?: number) => void, readonly viewer: DiagramViewer, readonly timing: ClickTiming, readonly editing?: TextEditing, readonly setup?: () => void) {}
   key(el: HTMLElement, source: string, line?: number, language = 'plantuml'): string {
     const root = el.closest<HTMLElement>('.crossnote-export-host,.workspace-leaf-content') ?? el.parentElement ?? el;
     let id = this.owners.get(root); if (!id) { id = ++this.counter; this.owners.set(root, id); }
@@ -88,9 +89,7 @@ export class DiagramBlock extends MarkdownRenderChild {
     this.copy.onclick = async () => { if (this.svg) { try { await navigator.clipboard.writeText(shareSvg(this.svg)); new Notice('已复制 SVG'); } catch (e) { new Notice(errorMessage(e)); } } };
     this.canvas = el.createDiv('crossnote-canvas');
     const shadow = this.canvas.attachShadow({ mode: 'open' });
-    const style = el.ownerDocument.createElement('style');
-    style.textContent = ':host{display:block;position:relative;color-scheme:light;background:white;color:#181818}:host>svg{display:block;max-width:100%!important;height:auto!important;margin:auto}svg text{cursor:text}';
-    shadow.append(style);
+    mountDiagramStyles(shadow, this.service.stylesheet);
     const slot = el.ownerDocument.createElement('slot'); slot.name = 'editor'; shadow.append(slot);
     this.click = new DiagramClick(() => this.service.timing.delayMs, open);
     this.events = new el.ownerDocument.defaultView!.AbortController();

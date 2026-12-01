@@ -28,9 +28,10 @@ function lightSvg(svg: string): string {
   const root = parsed.documentElement as unknown as SVGSVGElement;
   // Source-configured chart series are already declared on the root. Keep
   // these and all explicit element/class styles ahead of the light defaults.
-  for (const [name, value] of Object.entries(lightPalette)) if (!root.style.getPropertyValue(name)) root.style.setProperty(name, value);
-  root.style.colorScheme = 'light';
-  root.style.backgroundColor = '#FFFFFF';
+  // These declarations are serialized into the output SVG so copied diagrams
+  // retain their palette independently of the application stylesheet.
+  const paint = { ...lightPalette, 'color-scheme': 'light', 'background-color': lightPalette['--pele-bg'] };
+  for (const [name, value] of Object.entries(paint)) if (!name.startsWith('--') || !root.style.getPropertyValue(name)) root.style.setProperty(name, value);
   return new XMLSerializer().serializeToString(root);
 }
 
@@ -59,7 +60,7 @@ export class MermaidHostBackend {
     const api = await abortable(this.load(), signal);
     if (typeof api?.render !== 'function') throw new Error('The host Mermaid display interface is unavailable; edit the source and recheck the environment');
     const id = `diagram_ink_native_${crypto.randomUUID().replace(/-/g, '')}`;
-    const staging = document.body.createDiv(); staging.style.display = 'none';
+    const staging = document.body.createDiv('crossnote-render-staging');
     try {
       const result = await abortable(Promise.resolve().then(() => api.render(id, code, staging)), signal);
       const svg = typeof result === 'string' ? result : result?.svg;

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1 — 2026-12-01
+
+- Provide English installation, local-tool, usage, migration and privacy instructions in the main README, retaining the complete Simplified Chinese guide.
+- Load plugin styles from the packaged stylesheet, including isolated diagram and viewer surfaces, and retain note-authored CSS in standalone exports.
+- Use the native settings heading API and remove fixed inline UI styles to meet community review requirements.
+- Preserve the existing feature set and tested desktop platform scope.
+
+Type checking, 64 ordinary tests, 93 desktop baseline checks, 52 Mermaid interaction checks and 22 customer installation checks pass. See the [0.4.1 validation scope](docs/VALIDATION_0.4.1.md).
+
 ## 0.4.0 — 2026-12-01
 
 - Separate the plugin source into an independent repository.
