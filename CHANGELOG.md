@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 — development candidate
+## 0.4.0 — 2026-12-01
 
 - Separate the plugin source into an independent repository.
 - Align the plugin ID and installation directory as `diagram-ink`; document migration from earlier `crossnote-preview` trials while preserving settings, drafts and custom shortcuts.
@@ -16,7 +16,7 @@
 
 Local ordinary/native/desktop, customer installation and PDF lifecycle regressions pass. A fresh independent Node 22 checkout builds and packages without a native binary; details and scope are in [the validation record](docs/VALIDATION_0.4.0.md).
 
-Cross-platform qualification and customer release acceptance remain pending. This entry does not announce a public release.
+Full desktop functionality is currently verified on macOS ARM64 with Obsidian 1.15.1. Native-tool, desktop-interaction and performance qualification on the other desktop targets remains pending; mobile is not supported. Source CI does not replace that qualification.
 
 ## 0.3.2
 

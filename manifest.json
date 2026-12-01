@@ -3,7 +3,7 @@
   "name": "Diagram Ink",
   "version": "0.4.0",
   "minAppVersion": "1.15.1",
-  "description": "Local native PlantUML and host Mermaid with shared text editing, drafts, zoom and static export.",
+  "description": "Edit PlantUML and Mermaid diagrams locally, with persistent text drafts, zoom, and static HTML or PDF export.",
   "author": "xczs666",
   "isDesktopOnly": true
 }

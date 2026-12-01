@@ -1,6 +1,6 @@
-# Customer candidate implementation status
+# Customer release implementation status
 
-The independent source repository uses plugin identity `diagram-ink`, matching the installed directory and Diagram Ink product name. Earlier trial packages used `crossnote-preview`; upgrade instructions in the README preserve settings, drafts and custom command bindings. The original candidate baseline is on GitHub. The renamed 0.4.0 candidate has not been published as a GitHub Release or submitted to the community directory.
+The independent source repository uses plugin identity `diagram-ink`, matching the installed directory and Diagram Ink product name. Earlier trial packages used `crossnote-preview`; upgrade instructions in the README preserve settings, drafts and custom command bindings. Version 0.4.0 is the initial public desktop release, scoped to the macOS ARM64 functionality tested so far. GitHub Releases and the community listing are authoritative for download and publication status.
 
 ## Implemented work
 
@@ -27,10 +27,10 @@ The migration baseline passed 121 existing tests before changes. The renamed can
 | T06–T09 capability UI / Mermaid fallback / input | Implemented and covered by Mac customer checks; other desktop UI/input environments pending |
 | T10 PDF / exports | Mac export regression and four real-browser lifecycle cases pass; Windows/Linux lifecycle checks pending |
 | T11 upgrade / drafts / diagnostics | Draft migration, restart, conflict and diagnostics regressions pass on Mac; full customer upgrade/rollback and cross-platform trials pending |
-| T12 portable build / tests | Local checks pass; the first remote CI run failed resolving a package URL, which now uses the public npm registry; clean remote rerun pending |
+| T12 portable build / tests | Source CI checks installation, typing, tests, packaging and history on macOS, Windows and Linux; current results are in GitHub Actions and do not certify native desktop functionality |
 | T13 six-platform functionality and performance | Not complete; no cross-platform pass is claimed |
-| T14 public materials and disclosure review | Local candidate/history/three-file artifact checks pass; docs and synthetic samples reviewed; recheck concrete public transfer material after platform gates |
-| T15 customer trial / submission handoff | Pending platform gates and complete release review |
+| T14 public materials and disclosure review | Clean source/history/three-file checks pass; documentation discloses network use, external local files, independent tools and unqualified platform targets; recheck every concrete release |
+| T15 customer trial / submission handoff | Initial desktop release and community submission use the verified scope; remaining customer platform trials stay open |
 
 ## Reproduction
 
@@ -46,6 +46,6 @@ Performance input files and byte/hash metadata are frozen under `examples/perfor
 
 ## Publishing boundary
 
-Do not publish until required platform gates, customer installation/upgrade trials and performance samples pass. The source-check workflow performs no release, upload or native dependency installation. It does not replace desktop validation.
+The initial 0.4.0 public release discloses that full functionality has been verified only on macOS ARM64. Complete the remaining native-tool, customer installation/upgrade and performance gates before describing other platforms as fully supported. The source-check workflow performs no release, upload or native dependency installation. It does not replace desktop validation.
 
 Before any public push, inspect tracked files and reachable history with the local release checker and a dedicated secret scanner. Manually review all documents, screenshots and proposed attachments. Only synthetic material belongs in public samples. Raw reports, private baselines, personal notes, drafts, local paths, business material and unreviewed source maps are excluded. Obtain authorization for the concrete reviewed public action separately.

@@ -30,5 +30,10 @@ readline.createInterface({input:process.stdin}).on('line',line=>{
     const timed = create(); await assert.rejects(timed.render('hang', 50, signal), /timed out/); assert.ok(timed.closed);
     const unloaded = create(), running = unloaded.render('hang', 2000, signal);
     unloaded.close(); await assert.rejects(running, /cancelled/); assert.ok(unloaded.closed);
-  } finally { for (const pipe of pipes) pipe.close(); await rm(dir, {recursive:true, force:true}); }
+  } finally {
+    for (const pipe of pipes) pipe.close();
+    // Windows taskkill is asynchronous; the owned process may still hold cwd.
+    // Retry transient directory locks, but fail if the process never releases it.
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
 });

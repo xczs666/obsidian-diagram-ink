@@ -2,11 +2,11 @@
 
 Diagram Ink 在 Obsidian 原生阅读和实时预览中显示 PlantUML 与 Mermaid，并支持直接双击图中文字修改源码。正文跟随 Obsidian 主题，图表保持浅色风格；源码明确指定的颜色和数据系列配色保留。
 
-**0.4.0 为本地开发候选版，尚未上架或公开发布。** 当前桌面验证环境为 macOS ARM64、Obsidian 1.15.1。macOS Intel、Windows x64/ARM64、Linux x64/ARM64 是客户版目标，仍须分别完成工具、交互和性能验收；手机和平板暂不支持。详见 [平台状态](docs/PLATFORMS.md) 和 [开发验收状态](docs/CUSTOMER_RELEASE.md)。
+**0.4.0 面向桌面端。** 当前桌面功能验证环境为 macOS ARM64、Obsidian 1.15.1。macOS Intel、Windows x64/ARM64、Linux x64/ARM64 是后续完整支持目标，仍须分别完成原生工具、交互和性能验收；手机和平板暂不支持。详见 [平台状态](docs/PLATFORMS.md) 和 [开发验收状态](docs/CUSTOMER_RELEASE.md)。
 
 ## 安装与本机工具
 
-社区格式安装包仅包含 `main.js`、`manifest.json`、`styles.css`。将三者放入笔记库的 `.obsidian/plugins/diagram-ink/`，然后在第三方插件中启用 Diagram Ink。插件显示名为 `Diagram Ink`，内部 ID 和安装目录为 `diagram-ink`，源码仓库为 `obsidian-diagram-ink`。
+从 [GitHub Releases](https://github.com/xczs666/obsidian-diagram-ink/releases) 下载同一版本的 `main.js`、`manifest.json`、`styles.css`，或解压三文件安装包。将三者放入笔记库的 `.obsidian/plugins/diagram-ink/`，然后在第三方插件中启用 Diagram Ink。插件显示名为 `Diagram Ink`，内部 ID 和安装目录为 `diagram-ink`，源码仓库为 `obsidian-diagram-ink`。社区市场上架前可使用这种方式手动安装。
 
 从旧的 `crossnote-preview` 试用版升级时，先退出 Obsidian 并备份旧插件目录、`.obsidian/community-plugins.json` 和 `.obsidian/hotkeys.json`（若存在）。将整个旧插件目录重命名为 `diagram-ink`，保留 `data.json`、`drafts-v1.json`、`drafts-v2.json` 和已有 `resources/`，再用新版三个文件覆盖程序文件。将启用列表中的 `crossnote-preview` 改为 `diagram-ink`，自定义快捷键的命令前缀 `crossnote-preview:` 改为 `diagram-ink:`；若配置的工具绝对路径位于旧目录内，同步调整该路径。重新打开 Obsidian 并检查环境；不要同时启用新旧两份插件。此前发出的试用包仍使用旧 ID，新安装请使用当前包。
 
@@ -47,6 +47,8 @@ Mermaid 的固定目标为 33 个图型家族、40 个基础入口，字段能�
 可打开默认浏览器静态预览、导出 HTML/PDF、复制静态 SVG。导出使用当前未保存笔记及已完成的受支持查询结果，不包含编辑输入框或未提交草稿。内部来源属性和 PlantUML 隐藏源码注释会移除；图形 ID、字体和合法用户链接保留。
 
 渲染在本机进行，不把图表源码发送到渲染服务器，不设远程渲染兜底或后台遥测。图表引用的在线模板、图片和字体默认可以联网读取；已有库外本地引用也保留。用户写入正文、图片或合法链接中的内容仍会随导出保留，分享前应自行检查。复制环境摘要只包含平台、版本及能力状态，不包含正文、源码、草稿、原始错误或本机工具路径。
+
+联网仅用于用户内容引用的资源（如模板、图片、字体或样式），访问目标由笔记内容决定；安装指引在系统浏览器打开对应工具的官方页面。插件不要求注册账号、付费或接入图表渲染服务。为运行用户选定的本机工具、读取图表及笔记引用的本地资源，以及写入用户选择的导出位置，插件可能访问笔记库之外的文件。
 
 PDF 使用独立浏览器配置，结束、取消或失败后清理自己的浏览器与临时文件。默认浏览器静态预览保存在插件目录的 `exports/`，可在关闭预览后手动清理；个人选择的导出目标不会自动删除。
 
