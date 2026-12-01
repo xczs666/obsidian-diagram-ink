@@ -1,6 +1,5 @@
 import { MarkdownView, MarkdownRenderChild, Menu, Notice, type App, type MarkdownPostProcessorContext } from 'obsidian';
 import type { EditorView } from '@codemirror/view';
-import { editorInfoField } from 'obsidian';
 import type { Settings } from './settings';
 import type { EditorBridge } from './editor';
 import { parser } from '@lezer/markdown';

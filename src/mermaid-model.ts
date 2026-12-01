@@ -1,29 +1,32 @@
 /** Canonical semantic data. No DOM or host imports. */
 export type ModelValue = null | boolean | number | string | ModelValue[] | { [key: string]: ModelValue };
-export function modelSnapshot(model: any): ModelValue {
+export function modelSnapshot(model: unknown): ModelValue {
   const ancestors = new Map<object, string>();
-  const family = model.type;
-  function visit(value: any, path: string): ModelValue {
+  const family = model !== null && typeof model === 'object' && 'type' in model ? model.type : undefined;
+  function visit(value: unknown, path: string): ModelValue {
     if (value === undefined) return { $undefined: true };
     if (typeof value === 'number' && !Number.isFinite(value)) return { $number: String(value) };
-    if (value === null || typeof value !== 'object') return typeof value === 'function' ? null : value;
+    if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return value;
+    if (typeof value === 'function') return null;
+    if (typeof value !== 'object') throw new Error(`Unsupported Mermaid semantic value at ${path}`);
     const cycle = ancestors.get(value); if (cycle !== undefined) return { $cycle: cycle };
-    if (Object.prototype.toString.call(value) === '[object Date]') return { $date: value.toISOString() };
+    if (Object.prototype.toString.call(value) === '[object Date]') return { $date: Date.prototype.toISOString.call(value) };
     ancestors.set(value, path);
     let result: ModelValue;
     const kind = Object.prototype.toString.call(value);
-    if (kind === '[object Map]') result = { $map: [...value.entries()].map(([k, v], i) => [visit(k, `${path}/$map/${i}/0`), visit(v, `${path}/$map/${i}/1`)]) };
-    else if (kind === '[object Set]') result = { $set: [...value].map((v, i) => visit(v, `${path}/$set/${i}`)) };
+    if (kind === '[object Map]') result = { $map: [...(value as Map<unknown, unknown>).entries()].map(([k, v], i) => [visit(k, `${path}/$map/${i}/0`), visit(v, `${path}/$map/${i}/1`)]) };
+    else if (kind === '[object Set]') result = { $set: [...(value as Set<unknown>)].map((v, i) => visit(v, `${path}/$set/${i}`)) };
     else if (Array.isArray(value)) result = value.map((v, i) => visit(v, `${path}/${i}`));
     else {
       result = {};
-      for (const key of Object.keys(value).sort()) {
-        if (typeof value[key] === 'function') continue;
+      const fields = value as Record<string, unknown>;
+      for (const key of Object.keys(fields).sort()) {
+        if (typeof fields[key] === 'function') continue;
         // Source provenance has semantic counterparts in nodes and edges.
         if (!path && family === 'usecase' && ['source', 'headerSpan', 'statements'].includes(key)) continue;
         if (!path && family === 'agentflow' && ['mappings', 'firstMapping', 'bareMappings'].includes(key)) continue;
         if (family === 'agentflow' && path === '/options' && key === 'source') continue;
-        (result as Record<string, ModelValue>)[key] = visit(value[key], `${path}/${key}`);
+        (result as Record<string, ModelValue>)[key] = visit(fields[key], `${path}/${key}`);
       }
     }
     ancestors.delete(value); return result;
@@ -32,13 +35,14 @@ export function modelSnapshot(model: any): ModelValue {
 }
 export interface ModelDifference { path: string; before: ModelValue | undefined; after: ModelValue | undefined }
 export function semanticPath(model: ModelValue, path: string): string {
-  const parts = path.split('/').slice(1); let value: any = model, result = '';
+  const parts = path.split('/').slice(1); let value: ModelValue | undefined = model, result = '';
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i];
-    if (part === '$map' && Array.isArray(value?.$map) && /^\d+$/.test(parts[i + 1] ?? '')) {
-      const index = Number(parts[++i]), key = value.$map[index]?.[0];
-      result += `/$map/@${encodeURIComponent(JSON.stringify(key))}`; value = value.$map[index];
-    } else { result += '/' + part; value = value?.[part]; }
+    const map: ModelValue | undefined = value && typeof value === 'object' && !Array.isArray(value) ? value.$map : undefined;
+    if (part === '$map' && Array.isArray(map) && /^\d+$/.test(parts[i + 1] ?? '')) {
+      const index = Number(parts[++i]), entry: ModelValue | undefined = map[index], key = Array.isArray(entry) ? entry[0] : undefined;
+      result += `/$map/@${encodeURIComponent(JSON.stringify(key) ?? 'undefined')}`; value = entry;
+    } else { result += '/' + part; value = value && typeof value === 'object' ? (value as Record<string, ModelValue>)[part] : undefined; }
   }
   return result;
 }

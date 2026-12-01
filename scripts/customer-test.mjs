@@ -7,6 +7,7 @@ Usage: node scripts/customer-test.mjs [--app PATH] [--native PATH]
 --native PATH  Optionally verify a user-installed native PlantUML after setup.
 Default        Test three-file installation, independent missing tools, Mermaid
                editing/display fallback, official installation guidance,
+               settings search and validation, HTTP resource export,
                recovery and static export metadata. No tools are installed.
 Requires npm ci, npm run build and an installed desktop Obsidian.
 Writes synthetic notes and local reports only under .test-artifacts/customer-*.
@@ -115,6 +116,7 @@ try {
   await page.locator('.markdown-preview-view .crossnote-canvas').locator('svg text').filter({ hasText: 'changed' }).last().dblclick(); await input.waitFor();
   check('restoring the host interface restores verified inline editing', await input.inputValue() === 'changed');
   await page.keyboard.press('Escape');
+  await (await import('./warning-tests.mjs')).warningChecks(session, check, { open, ready });
   if (nativePath) {
     await page.evaluate(async nativePath => { const p = app.plugins.plugins['diagram-ink']; p.settings.nativePath = nativePath; p.settings.dotPath = ''; await p.saveSettings(); }, nativePath);
     await open('native-setup.md', '# Native setup\n\n```plantuml\nA -> B: 中文示例\n```\n'); await ready('plantuml');

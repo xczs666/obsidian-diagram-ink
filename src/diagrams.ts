@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import type { Settings } from './settings';
 import { ResourceWatcher, localIncludes } from './runtime';
 import type { DiagramRegistry } from './diagram-registry';
-import { diagramLanguage, type DiagramLanguage } from './domain';
+import type { DiagramLanguage } from './domain';
 import { errorMessage } from './source';
 import path from 'node:path';
 import { DiagramClick, interactivePath, type ClickTiming } from './gestures';

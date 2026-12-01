@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.2 — 2026-12-01
+
+- Make all existing settings available through native Obsidian settings search while retaining validation, save feedback and shortcut conflict protection.
+- Embed HTTP images and fonts in static exports through the host transport, preserving local application fonts, files, blobs and data URLs.
+- Validate PDF browser endpoints and protocol responses, and handle connection failures without leaving pending export work.
+- Validate Mermaid semantic and display interfaces while preserving display fallback and recovery of verified text editing.
+- Strengthen boundary tests and isolated desktop restart cleanup while retaining the existing feature set and tested platform scope.
+
+Type checking, 71 ordinary tests, 69 native PlantUML tests, four PDF browser cases, 34 customer checks, 634 Mermaid checks and 310 native desktop checks pass. See the [0.4.2 validation scope](docs/VALIDATION_0.4.2.md), including remaining warnings and platform limits.
+
 ## 0.4.1 — 2026-12-01
 
 - Provide English installation, local-tool, usage, migration and privacy instructions in the main README, retaining the complete Simplified Chinese guide.

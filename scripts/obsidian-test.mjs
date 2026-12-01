@@ -41,6 +41,14 @@ let log = '';
 let child = spawn('/usr/bin/sandbox-exec', ['-p', noJavaPolicy, appPath, '--no-sandbox', `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, '--remote-debugging-address=127.0.0.1'], { stdio: ['ignore','pipe','pipe'] });
 child.stdout.on('data', d => { log += d; }); child.stderr.on('data', d => { log += d; });
 let browser;
+async function stopOwnedApp() {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const exited = new Promise(resolve => child.once('exit', resolve));
+  const force = setTimeout(() => child.kill('SIGKILL'), 5000);
+  child.kill('SIGTERM');
+  await exited;
+  clearTimeout(force);
+}
 const results = [{scope: inlineOnly?'inline':baselineOnly?'baseline':'all'}];
 const { default: assert } = await import('node:assert/strict');
 const check = (name, value) => { assert.ok(value, name); results.push({ passed: name }); console.error(`PASS ${name}`); };
@@ -388,9 +396,7 @@ try {
   const { runInlineEditingTests } = await import('./inline-editing-tests.mjs');
   page = await runInlineEditingTests(page, { vault, directory, check, results, restart: async () => {
     await browser.close().catch(()=>{});
-    child.kill('SIGTERM');
-    for (let i=0;i<100 && child.exitCode===null && child.signalCode===null;i++) await new Promise(resolve=>setTimeout(resolve,50));
-    if (child.exitCode===null && child.signalCode===null) throw new Error('Isolated Obsidian did not exit');
+    await stopOwnedApp();
     child = spawn('/usr/bin/sandbox-exec', ['-p', noJavaPolicy, appPath, '--no-sandbox', `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, '--remote-debugging-address=127.0.0.1'], {stdio:['ignore','pipe','pipe']});
     child.stdout.on('data', d=>log+=d); child.stderr.on('data',d=>log+=d);
     for(let i=0;i<200;i++){try{const r=await fetch(`http://127.0.0.1:${port}/json/version`);if(r.ok)break;}catch{}await new Promise(resolve=>setTimeout(resolve,100));}
@@ -404,18 +410,12 @@ try {
   check('Desktop regression completes without uncaught renderer errors',!results.some(r=>r.pageError));
   check('Packaged diagram styles load without content security policy errors', !results.some(r => r.consoleError?.includes('Content Security Policy')));
   console.log(JSON.stringify({ directory, results }, null, 2));
-} catch (error) { if(browser) { const p=browser.contexts()[0].pages()[0]; await p.screenshot({path:path.join(directory,'failure.png')}).catch(()=>{}); results.push({liveState:await p.evaluate(()=>({text:document.body.innerText.slice(-4000),pending:[...document.querySelectorAll('[data-crossnote-state=error]')].map(e=>e.dataset.crossnoteError)})).catch(()=>({}))}); } results.push({ failure: error.stack }); process.exitCode = 1; console.error(error); }
+} catch (error) { const p=browser?.contexts()[0]?.pages()[0]; if(p) { await p.screenshot({path:path.join(directory,'failure.png')}).catch(()=>{}); results.push({liveState:await p.evaluate(()=>({text:document.body.innerText.slice(-4000),pending:[...document.querySelectorAll('[data-crossnote-state=error]')].map(e=>e.dataset.crossnoteError)})).catch(()=>({}))}); } results.push({ failure: error.stack }); process.exitCode = 1; console.error(error); }
 finally {
   await writeFile(path.join(directory, 'report.json'), JSON.stringify(results, null, 2));
   await writeFile(path.join(directory, 'obsidian.log'), log);
   // Electron may intercept SIGTERM while closing an isolated test window.
   // Bound cleanup to the exact child we spawned, then disconnect CDP.
-  if (child.exitCode === null && child.signalCode === null) {
-    const exited = new Promise(resolve => child.once('exit', resolve));
-    const force = setTimeout(() => child.kill('SIGKILL'), 5000);
-    child.kill('SIGTERM');
-    await exited;
-    clearTimeout(force);
-  }
+  await stopOwnedApp();
   await browser?.close().catch(()=>{});
 }

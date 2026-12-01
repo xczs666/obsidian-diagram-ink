@@ -1,4 +1,4 @@
-import { Component, FileSystemAdapter, MarkdownRenderer, type App, type MarkdownView } from 'obsidian';
+import { Component, FileSystemAdapter, MarkdownRenderer, requestUrl, type App, type MarkdownView } from 'obsidian';
 import { dataUrl, inlineCss, localPath } from './resources';
 import { abortable, errorMessage } from './source';
 import { readFile } from 'node:fs/promises';
@@ -6,6 +6,7 @@ import path from 'node:path';
 import { namespaceSvg } from './svg';
 import { cleanShareMetadata } from './sharing';
 import { mountNoteStyles, noteStyles } from './stylesheets';
+import { resourceDataUrl } from './export-resources';
 
 const STYLE_PROPERTIES = ['color','background-color','font-family','font-size','font-style','font-weight','line-height','letter-spacing','text-align','text-decoration','text-transform','white-space','word-break','overflow-wrap','display','flex-direction','flex-wrap','align-items','justify-content','gap','grid-template-columns','list-style-type','list-style-position','vertical-align','border-collapse','border-spacing','border-top','border-right','border-bottom','border-left','border-radius','padding-top','padding-right','padding-bottom','padding-left','margin-top','margin-right','margin-bottom','margin-left'];
 export interface SnapshotOptions { app: App; view: MarkdownView; timeoutMs: number; signal?: AbortSignal }
@@ -40,7 +41,7 @@ export async function waitForSnapshot(host: HTMLElement, timeoutMs: number, sign
     if (state !== last) { last = state; stableSince = Date.now(); }
     if (!busy && Date.now() - stableSince >= 750) {
       await abortable(Promise.all([...host.querySelectorAll('img')].map(img => img.decode().catch(() => { throw new Error(`Image not ready: ${img.dataset.crossnoteResource ?? img.src.slice(0, 160)}`); }))), signal);
-      await abortable(document.fonts.ready, signal);
+      await abortable(host.ownerDocument.fonts.ready, signal);
       return;
     }
     await sleep();
@@ -49,18 +50,22 @@ export async function waitForSnapshot(host: HTMLElement, timeoutMs: number, sign
   throw new Error(`Static snapshot did not become ready within ${timeoutMs} ms${pending ? `: ${pending}` : ''}. No file was exported.`);
 }
 
-async function fontCss(usedFonts: Set<string>, signal: AbortSignal): Promise<string> {
+async function exportResource(url: string, signal: AbortSignal): Promise<string> {
+  const file = /^file:/i.test(url) ? localPath(url, '/') : undefined;
+  return file ? abortable(dataUrl(file), signal) : resourceDataUrl(url, requestUrl, signal, 'font/woff2');
+}
+
+async function fontCss(doc: Document, usedFonts: Set<string>, signal: AbortSignal): Promise<string> {
   const fonts: string[] = [];
-  for (const sheet of [...document.styleSheets]) {
+  for (const sheet of [...doc.styleSheets]) {
     let rules: CSSRuleList; try { rules = sheet.cssRules; } catch { continue; }
-    for (const rule of [...rules]) if (rule.type === CSSRule.FONT_FACE_RULE) {
-      const family = (rule as CSSFontFaceRule).style.fontFamily.replace(/["']/g, '').toLowerCase();
+    for (const rule of [...rules]) if (rule instanceof doc.defaultView!.CSSFontFaceRule) {
+      const family = rule.style.fontFamily.replace(/["']/g, '').toLowerCase();
       if (![...usedFonts].some(value => value.includes(family))) continue;
       let css = rule.cssText;
       for (const match of [...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)]) {
-        const url = new URL(match[1], sheet.href ?? document.baseURI).href;
-        const response = await fetch(url, { signal }); if (!response.ok) throw new Error(`Font HTTP ${response.status}: ${url}`);
-        const bytes = Buffer.from(await response.arrayBuffer()); css = css.replace(match[0], `url("data:${response.headers.get('content-type') ?? 'font/woff2'};base64,${bytes.toString('base64')}")`);
+        const url = new URL(match[1], sheet.href ?? doc.baseURI).href;
+        css = css.replace(match[0], `url("${await exportResource(url, signal)}")`);
       }
       if (css) fonts.push(css);
     }
@@ -109,8 +114,8 @@ export async function collectSnapshot(options: SnapshotOptions): Promise<string>
         for (const text of diagram.querySelectorAll('text,tspan')) usedFonts.add(getComputedStyle(text).fontFamily.toLowerCase());
         copied.append(namespaceSvg(diagram.cloneNode(true) as SVGSVGElement));
       }
-      if (copied instanceof HTMLInputElement) { copied.disabled = true; if ((original as HTMLInputElement).checked) copied.setAttribute('checked', ''); }
-      if (copied instanceof HTMLDetailsElement) copied.open = true;
+      if (copied.instanceOf(HTMLInputElement)) { copied.disabled = true; if ((original as HTMLInputElement).checked) copied.setAttribute('checked', ''); }
+      if (copied.instanceOf(HTMLDetailsElement)) copied.open = true;
     }
     clone.querySelectorAll('.crossnote-label-editor,.crossnote-tools,.crossnote-outline,.edit-block-button,.tasks-edit,.tasks-postpone,.plugin-tasks-toolbar,.metadata-container,script,iframe,object,embed').forEach(el => el.remove());
     for (const el of [clone, ...clone.querySelectorAll('*')]) {
@@ -122,20 +127,19 @@ export async function collectSnapshot(options: SnapshotOptions): Promise<string>
       img.removeAttribute('srcset'); img.loading = 'eager';
       const file = localPath(img.src, '/');
       if (file) img.src = await dataUrl(file);
-      else if (/^https?:/.test(img.src)) { const response = await fetch(img.src, { signal: controller.signal }); if (!response.ok) throw new Error(`Image HTTP ${response.status}: ${img.src}`); img.src = `data:${response.headers.get('content-type') ?? 'application/octet-stream'};base64,${Buffer.from(await response.arrayBuffer()).toString('base64')}`; }
-      else if (img.src.startsWith('blob:')) { const response = await fetch(img.src); img.src = `data:${response.headers.get('content-type') ?? 'application/octet-stream'};base64,${Buffer.from(await response.arrayBuffer()).toString('base64')}`; }
+      else if (/^(?:https?:|blob:)/.test(img.src)) img.src = await resourceDataUrl(img.src, requestUrl, controller.signal);
     }
     for (const image of clone.querySelectorAll('svg image')) {
       const value = image.getAttribute('href') ?? image.getAttribute('xlink:href') ?? '';
       const file = localPath(value, directory);
       let data: string | undefined;
       if (file) data = await dataUrl(file);
-      else if (/^(?:https?:|blob:)/.test(value)) { const response = await fetch(value, { signal: controller.signal }); if (!response.ok) throw new Error(`SVG image HTTP ${response.status}: ${value}`); data = `data:${response.headers.get('content-type') ?? 'application/octet-stream'};base64,${Buffer.from(await response.arrayBuffer()).toString('base64')}`; }
+      else if (/^(?:https?:|blob:)/.test(value)) data = await resourceDataUrl(value, requestUrl, controller.signal);
       if (data) { image.removeAttribute('xlink:href'); image.setAttribute('href', data); }
     }
     for (const style of clone.querySelectorAll('style')) style.textContent = await inlineCss(style.textContent ?? '', directory);
     for (const link of clone.querySelectorAll('a.internal-link')) { const target = link.getAttribute('data-href') ?? link.getAttribute('href') ?? ''; link.setAttribute('href', target.startsWith('#') ? target : `obsidian://open?vault=${encodeURIComponent(app.vault.getName())}&file=${encodeURIComponent(target)}`); }
-    const fonts = await fontCss(usedFonts, controller.signal);
+    const fonts = await fontCss(sizer.ownerDocument, usedFonts, controller.signal);
     cleanShareMetadata(clone);
     if (controller.signal.aborted) throw new Error('Snapshot collection exceeded its timeout');
     const escape = (value: string) => value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);

@@ -119,7 +119,7 @@ export default class DiagramInk extends Plugin {
     this.app.workspace.onLayoutReady(() => { if (this.disposed) return; this.navigation.refresh(); for (const view of this.navigation.markdownViews()) view.previewMode.rerender(true); void this.capabilities.check(); });
     this.interval = window.setInterval(() => this.navigation.refresh(), 1500); this.registerInterval(this.interval);
     this.addSettingTab(new DiagramInkSettings(this));
-    const withView = (action: (view: MarkdownView) => unknown | Promise<unknown>) => (checking: boolean) => { const view = this.app.workspace.getActiveViewOfType(MarkdownView); if (!view?.file) return false; if (!checking) void Promise.resolve(action(view)).catch(e => new Notice(errorMessage(e), 10000)); return true; };
+    const withView = (action: (view: MarkdownView) => unknown) => (checking: boolean) => { const view = this.app.workspace.getActiveViewOfType(MarkdownView); if (!view?.file) return false; if (!checking) void Promise.resolve(action(view)).catch(e => new Notice(errorMessage(e), 10000)); return true; };
     this.addCommand({ id: 'open-browser', name: '在默认浏览器打开静态预览', checkCallback: withView(view => this.exportNote(view, 'browser')) });
     this.addCommand({ id: 'export-html', name: '导出静态 HTML', checkCallback: withView(view => this.chooseExport(view, 'html')) });
     this.addCommand({ id: 'export-pdf', name: '导出 PDF', checkCallback: withView(view => this.chooseExport(view, 'pdf')) });
@@ -178,7 +178,7 @@ export default class DiagramInk extends Plugin {
       new Notice(`已导出：${destination}`, 8000); return destination;
     } finally { notice.hide(); this.exports.delete(controller); }
   }
-  async diagnose(installation?: CapabilityId): Promise<void> {
+  diagnose(installation?: CapabilityId): void {
     new EnvironmentModal(this, installation).open();
   }
   environmentDiagnostic(): string { return this.capabilities.diagnostic(this.manifest.version, apiVersion); }

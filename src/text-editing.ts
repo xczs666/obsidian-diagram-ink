@@ -15,7 +15,7 @@ export interface InlineSurface {
   svg?: () => SVGSVGElement | null;
   viewport?: boolean;
   committed?(baseline: RenderBaseline): void;
-  beforeSource?(): void;
+  beforeSource?: () => void;
   cancelClick(): void;
   status(message: string): void;
 }
