@@ -8,7 +8,9 @@ Diagram Ink 在 Obsidian 原生阅读和实时预览中显示 PlantUML 与 Merma
 
 ## 安装与本机工具
 
-从 [GitHub Releases](https://github.com/xczs666/obsidian-diagram-ink/releases) 下载同一版本的 `main.js`、`manifest.json`、`styles.css`，或解压三文件安装包。将三者放入笔记库的 `.obsidian/plugins/diagram-ink/`，然后在第三方插件中启用 Diagram Ink。插件显示名为 `Diagram Ink`，内部 ID 和安装目录为 `diagram-ink`，源码仓库为 `obsidian-diagram-ink`。社区市场上架前可使用这种方式手动安装。
+打开 [Diagram Ink 社区插件页面](https://community.obsidian.md/plugins/diagram-ink)，点击 **Add to Obsidian**，然后在 Obsidian 中按页面提示安装并启用插件。打开插件环境设置，检查可用功能并配置本机工具。
+
+也可以从 [GitHub Releases](https://github.com/xczs666/obsidian-diagram-ink/releases) 下载同一版本的 `main.js`、`manifest.json`、`styles.css`，或解压三文件安装包。将三者放入笔记库的 `.obsidian/plugins/diagram-ink/`，然后在第三方插件中启用 Diagram Ink。插件显示名为 `Diagram Ink`，内部 ID 和安装目录为 `diagram-ink`，源码仓库为 `obsidian-diagram-ink`。
 
 从旧的 `crossnote-preview` 试用版升级时，先退出 Obsidian 并备份旧插件目录、`.obsidian/community-plugins.json` 和 `.obsidian/hotkeys.json`（若存在）。将整个旧插件目录重命名为 `diagram-ink`，保留 `data.json`、`drafts-v1.json`、`drafts-v2.json` 和已有 `resources/`，再用新版三个文件覆盖程序文件。将启用列表中的 `crossnote-preview` 改为 `diagram-ink`，自定义快捷键的命令前缀 `crossnote-preview:` 改为 `diagram-ink:`；若配置的工具绝对路径位于旧目录内，同步调整该路径。重新打开 Obsidian 并检查环境；不要同时启用新旧两份插件。此前发出的试用包仍使用旧 ID，新安装请使用当前包。
 

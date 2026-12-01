@@ -8,7 +8,9 @@ Display PlantUML and Mermaid diagrams in Obsidian's native reading view and Live
 
 ## Installation
 
-Until the community listing is approved, install manually:
+Open the [Diagram Ink community listing](https://community.obsidian.md/plugins/diagram-ink) and choose **Add to Obsidian**, then follow the installation and enablement controls in Obsidian. Open Diagram Ink's environment settings to check available features and configure local tools.
+
+Alternatively, install manually:
 
 1. Download `main.js`, `manifest.json` and `styles.css` from the same [GitHub Release](https://github.com/xczs666/obsidian-diagram-ink/releases), or extract its three-file ZIP.
 2. Put those three files directly in your vault's `.obsidian/plugins/diagram-ink/` directory. Avoid a nested `diagram-ink/diagram-ink/` directory.
