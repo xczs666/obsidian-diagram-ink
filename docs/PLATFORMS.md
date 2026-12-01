@@ -2,7 +2,7 @@
 
 This is a qualification record, not a claim that every target is supported.
 
-| Target | Native engine route | Current evidence | Release gate |
+| Target | Native engine route | Current evidence | Remaining qualification |
 | --- | --- | --- | --- |
 | macOS ARM64 | Official PlantUML 1.2026.10 macOS ARM64 | Native, customer, full desktop and PDF regressions on macOS 26.7.3 / Obsidian 1.15.1 | Required release performance sampling and customer trials |
 | macOS Intel x64 | Build the same upstream source using a compatible Liberica NIK x64 Full toolchain | Source/build route documented; no Intel machine available | Real Intel build, fonts/AWT/libraries, SVG pipe protocol, complete functions and timings |
@@ -11,7 +11,7 @@ This is a qualification record, not a claim that every target is supported.
 | Linux x64 | Official Linux AMD64 native archive | Platform decisions and ELF recognition covered by unit tests | Distribution/glibc baseline, fonts, native startup and full UI |
 | Linux ARM64 | Official Linux ARM64 native archive | Platform decisions and ELF recognition covered by unit tests | Native architecture environment, distribution/glibc baseline and full UI |
 
-No minimum Windows/Linux distribution, glibc, Intel macOS or future Obsidian version has been certified. `minAppVersion` retains the existing tested host baseline of 1.15.1. Mobile and tablet environments are outside this desktop candidate.
+No minimum Windows/Linux distribution, glibc, Intel macOS or future Obsidian version has been certified. `minAppVersion` retains the existing tested host baseline of 1.15.1. Mobile and tablet environments are outside this desktop release.
 
 ## Fixed upstream assets
 
@@ -36,4 +36,4 @@ Validate `-version`, UTF-8 `-pipe -tsvg`, Chinese fonts, sequence/activity/class
 
 `src/tools.ts` always supplies a nonempty `GRAPHVIZ_DOT`. When unavailable, it points below the native executable file and cannot resolve as a directory. In the fixed upstream `AbstractGraphviz.searchDotExe()`, a nonempty setting bypasses `specificDotExe()`, which is the route that reaches `WindowsDotArchive` through `GraphvizWindowsLite`.
 
-This source review supports the implementation; it does not replace Windows file/process tracing. On Windows x64 and real Windows ARM, test missing DOT, invalid explicit DOT, a valid external DOT, deletion during execution and a Graphviz requirement introduced through includes. Prove that no bundled dot is extracted, installed or launched. Test native DLL failures and teardown of owned process trees. These remain required release gates.
+This source review supports the implementation; it does not replace Windows file/process tracing. On Windows x64 and real Windows ARM, test missing DOT, invalid explicit DOT, a valid external DOT, deletion during execution and a Graphviz requirement introduced through includes. Prove that no bundled dot is extracted, installed or launched. Test native DLL failures and teardown of owned process trees. These remain required before claiming full Windows support.
